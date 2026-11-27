@@ -18,6 +18,7 @@
   .pregunta { margin-top:8px; padding:8px 10px; background:#fff8e6; border-left:4px solid #f0a23b; border-radius:6px; }
   #vista { position:relative; height:360px; border-radius:8px; overflow:hidden; background:linear-gradient(#eef2f7,#dfe5ee); }
   #vista canvas { display:block; }
+  .aviso { position:absolute; right:10px; top:8px; max-width:55%; background:#d64545; color:#fff; border-radius:6px; padding:4px 8px; font-size:12.5px; font-weight:600; display:none; }
   .etq { position:absolute; left:10px; bottom:8px; background:#ffffffcc; border-radius:6px; padding:3px 8px; font-size:11.5px; color:var(--muted); }
   .estado { position:absolute; left:10px; top:8px; display:flex; flex-direction:column; gap:4px; }
   .estado div { background:#ffffffe6; border-radius:6px; padding:3px 8px; font-size:13px; font-weight:600; }
@@ -54,7 +55,7 @@
   </div>
 
   <div class="card">
-    <div id="vista"><div class="estado" id="estado"></div><div class="etq">Vista lateral · arrastra para girar · rueda para acercar</div></div>
+    <div id="vista"><div class="estado" id="estado"></div><div class="aviso" id="aviso"></div><div class="etq">Vista lateral · arrastra para girar · rueda para acercar</div></div>
     <div class="kpis">
       <div class="kpi"><small id="k_e_lbl">Energía por pieza</small><b id="k_e">–</b><span class="delta" id="d_e"></span></div>
       <div class="kpi"><small>Energía por hora</small><b id="k_h">–</b></div>
@@ -99,19 +100,28 @@ const MATERIALES = { acero:{masa:6.0, color:0x7b8594, nombre:"Acero"}, aluminio:
                      fibra_carbono:{masa:1.6, color:0x2b2f36, nombre:"Fibra de carbono"} };
 const MOTOR = { J_motor:1e-4, k_t:0.1, R:1.0, b_motor:2e-5, P_dormido:1.0 };
 const L = 0.5, CARGA = 2.0, LC = 0.2, AMPLITUD = 120;
-const masaEslabon = d => MATERIALES[d.material].masa * L / 0.5;
-const inercia = d => masaEslabon(d) * L*L/3 + d.contrapeso * LC*LC;
-const parGravedad = (d, th, carga) => G * (masaEslabon(d)*L/2 + carga*L - d.contrapeso*LC) * Math.cos(th);
+// UR5e con el brazo extendido y solo el hombro moviéndose (masas y centros de masa de Universal Robots;
+// motor y reductora estimados). Igual que UR5E en greenrob/brazo.py.
+const UR = {masa:13.939, inercia:3.8153745209266665, momento:6.091378199999999, radio:0.9172, parMax:150, velMax:Math.PI,
+            J_motor:7e-5, k_t:0.125, R:0.25, b_motor:3e-5, N:101};
+const esUR = d => d.robot === "ur5e";
+const masaEslabon = d => esUR(d) ? UR.masa : MATERIALES[d.material].masa * L / 0.5;
+const inercia = d => (esUR(d) ? UR.inercia : masaEslabon(d) * L*L/3) + d.contrapeso * LC*LC;
+const momento = d => esUR(d) ? UR.momento : masaEslabon(d)*L/2;
+const radio = d => esUR(d) ? UR.radio : L;
+const motorDe = d => esUR(d) ? UR : MOTOR;
+const parGravedad = (d, th, carga) => G * (momento(d) + carga*radio(d) - d.contrapeso*LC) * Math.cos(th);
+const parArticulacion = (d, th, a, carga) => (inercia(d) + carga*radio(d)**2)*a + parGravedad(d, th, carga) + d.k*th;
 function potencia(d, th, w, a, carga) {
-  const J = inercia(d) + carga*L*L, N = d.N;
-  const tauM = (J*a + parGravedad(d, th, carga) + d.k*th)/N + MOTOR.J_motor*N*a + MOTOR.b_motor*N*w;
-  const i = tauM / MOTOR.k_t;
-  return MOTOR.R*i*i + tauM*N*w;
+  const N = d.N, M = motorDe(d);
+  const tauM = parArticulacion(d, th, a, carga)/N + M.J_motor*N*a + M.b_motor*N*w;
+  const i = tauM / M.k_t;
+  return M.R*i*i + tauM*N*w;
 }
 const neta = (reg, P) => P > 0 ? P : reg * P;
 function trapz(y, x) { let s = 0; for (let i = 1; i < x.length; i++) s += (x[i]-x[i-1])*(y[i]+y[i-1])/2; return s; }
 function simular(d, t, n = 300) {
-  const A = AMPLITUD*Math.PI/180/2, trozos = [], Prep = d.preposo;
+  const A = (t.amp || AMPLITUD)*Math.PI/180/2, trozos = [], Prep = d.preposo;
   if (t.tipo === "vaiven") {
     const T = 2*t.tmov, om = 2*Math.PI/T, z = {tt:[], th:[], P:[], Pc:[], car:[]};
     for (let i = 0; i < 2*n; i++) { const x = T*i/(2*n-1), q = -A*Math.cos(om*x);
@@ -153,8 +163,16 @@ function simularDos(d, t, desfase, bus) {
   const E = trapz(red, tt);
   return {t:tt, P1, P2, red, E, periodo:T, pico:Math.max(...red), R1};
 }
-function muelleSintonizado(d, tmov) { const om = 2*Math.PI/(2*tmov); return (inercia(d) + CARGA*L*L + MOTOR.J_motor*d.N*d.N) * om*om; }
-const contrapesoEquilibrado = d => masaEslabon(d)*L/2 / LC;
+function muelleSintonizado(d, tmov) { const om = 2*Math.PI/(2*tmov); return (inercia(d) + CARGA*radio(d)**2 + motorDe(d).J_motor*d.N*d.N) * om*om; }
+const contrapesoEquilibrado = d => momento(d) / LC;
+function limites(d, t) {   // velocidad (rad/s) y par (N·m) máximos que pide la tarea en la articulación
+  const A = (t.amp || AMPLITUD)*Math.PI/180; let vmax = 0, pmax = 0;
+  for (let i = 0; i <= 200; i++) { let th, w, a;
+    if (t.tipo === "vaiven") { const om = Math.PI/t.tmov, x = 2*t.tmov*i/200; th = -A/2*Math.cos(om*x); w = A/2*om*Math.sin(om*x); a = A/2*om*om*Math.cos(om*x); }
+    else { const u = i/200, T = t.tmov; th = -A/2 + A*(10*u**3-15*u**4+6*u**5); w = A/T*(30*u**2-60*u**3+30*u**4); a = A/T**2*(60*u-180*u**2+120*u**3); }
+    vmax = Math.max(vmax, Math.abs(w)); pmax = Math.max(pmax, Math.abs(parArticulacion(d, th, a, CARGA))); }
+  return {vmax, pmax, ok: !esUR(d) || (vmax <= UR.velMax + 1e-9 && pmax <= UR.parMax + 1e-9)};
+}
 window.greenrob = { simular, simularDos, muelleSintonizado, contrapesoEquilibrado };
 
 // ============================================================== estado
@@ -171,9 +189,9 @@ function derivados(s) {   // aplica las reglas del escenario
   if (ESC.ventana) { o.tesp = Math.max(0, ESC.ventana/2 - o.tmov); }           // cadencia fija: lo que no es movimiento es espera
   if (o.cadencia && CADENCIAS[o.cadencia]) { o.tmov = CADENCIAS[o.cadencia].tmov; o.tesp = CADENCIAS[o.cadencia].tesp; }
   if (o.tipo === "vaiven") o.tesp = 0;
-  const d = { material:o.material, N:o.N, contrapeso:o.cp, k:o.k, reg:o.reg, preposo:o.preposo };
+  const d = { material:o.material, N:ESC.robot === "ur5e" ? UR.N : o.N, contrapeso:o.cp, k:o.k, reg:o.reg, preposo:o.preposo, robot:ESC.robot || "generico" };
   if (ESC.muelleNominal) d.k = o.muelle ? muelleSintonizado(d, ESC.muelleNominal) : 0;
-  return { s:o, d, t:{ tipo:o.tipo, tmov:o.tmov, tesp:o.tesp, modo:o.modo } };
+  return { s:o, d, t:{ tipo:o.tipo, tmov:o.tmov, tesp:o.tesp, modo:o.modo, amp:ESC.amplitud || AMPLITUD } };
 }
 function calcular(s) {
   const {s:o, d, t} = derivados(s);
@@ -236,8 +254,9 @@ function textoFijo() {
   else if (s.tipo === "vaiven") f.push("Tarea: pintar un panel (vaivén continuo con la pistola de 2 kg)");
   else f.push("Tarea: subir piezas de 2 kg de la cinta a la estantería");
   if (ESC.ventana) f.push(`Cadencia: <b>1 pieza cada ${ESC.ventana} s</b> (lo marca la línea)`);
-  if (!ESC.controles.includes("material")) f.push(`Brazo de ${MATERIALES[s.material].nombre.toLowerCase()}`);
-  if (!ESC.controles.includes("N")) f.push(`reductora N = ${s.N}`);
+  if (ESC.robot === "ur5e") f.push(`Robot <b>UR5e</b> con el brazo extendido: solo se mueve el hombro, ${ESC.amplitud || AMPLITUD}° de recorrido (máx. 180 °/s y 150 N·m)`);
+  else { if (!ESC.controles.includes("material")) f.push(`Brazo de ${MATERIALES[s.material].nombre.toLowerCase()}`);
+    if (!ESC.controles.includes("N")) f.push(`reductora N = ${s.N}`); }
   if (!ESC.controles.includes("tmov") && !ESC.controles.includes("cadencia") && !ESC.ventana && s.tipo !== "vaiven") f.push(`movimientos de ${s.tmov} s y esperas de ${s.tesp} s`);
   if (!ESC.controles.includes("preposo")) f.push(`controlador de ${s.preposo} W`);
   return f.join(" · ");
@@ -283,6 +302,9 @@ function actualizar() {
   $("k_pico").textContent = R.pico.toFixed(0) + " W";
   $("k_t_lbl").textContent = ESC.tipo === "vaiven" ? "Ida y vuelta" : "Ciclo (pieza a pieza)";
   $("k_t").textContent = R.periodo.toFixed(2) + " s";
+  const lim = limites(R.d, R.tarea);
+  $("aviso").style.display = lim.ok ? "none" : "block";
+  if (!lim.ok) $("aviso").textContent = `⚠ Un UR5e no puede hacer esto: pide ${Math.round(lim.vmax*180/Math.PI)} °/s y ${Math.round(lim.pmax)} N·m (máx. 180 °/s y 150 N·m)`;
   escena.actualizar(); pintarTabla(); dibujarG1(); dibujarG2();
 }
 function pintarTabla() {
@@ -374,6 +396,11 @@ function dibujarG2() {
   const pad = (y1 - y0)*0.08 || 1; y1 += pad; if (g === "contrapeso") y0 -= pad;
   const {X, Y} = ejes(c, W, H, series[0].xs[0], series[0].xs[series[0].xs.length-1], y0, y1, xl, yl);
   c.save(); c.beginPath(); c.rect(48, 14, W, H-46); c.clip();
+  if (ESC.robot === "ur5e" && (g === "ritmo" || g === "ritmo_libre")) {   // sombrea lo que el robot no puede hacer
+    const xs = series[0].xs; c.fillStyle = "#d6454522";
+    xs.forEach((x, i) => { const s2 = g === "ritmo" ? {...S, tmov:x} : {...S, tmov:S.tmov*x, tesp:S.tesp*x}; const {d, t} = derivados(s2);
+      if (!limites(d, t).ok && i + 1 < xs.length) c.fillRect(X(x), 14, X(xs[i+1]) - X(x) + 1, H-46); });
+  }
   if (g === "contrapeso") { c.strokeStyle = "#1d2433"; c.lineWidth = 1; c.beginPath(); c.moveTo(X(0), Y(0)); c.lineTo(X(10), Y(0)); c.stroke(); }
   for (const s of series) { linea(c, X, Y, s.xs, s.ys, s.col, 2.2);
     if (g !== "contrapeso") { let im = 0; s.ys.forEach((v, i) => { if (v < s.ys[im]) im = i; }); c.fillStyle = s.col; c.beginPath(); c.arc(X(s.xs[im]), Y(s.ys[im]), 3.5, 0, 7); c.fill(); } }
@@ -397,22 +424,56 @@ const escena = (() => {
   const caja = (w, h, d, m) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.castShadow = o.receiveShadow = true; return o; };
   const suelo = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), mat(0xe9edf2)); suelo.rotation.x = -Math.PI/2; suelo.receiveShadow = true; scene.add(suelo);
   const grid = new THREE.GridHelper(8, 40, 0xc5ccd6, 0xd8dde4); grid.position.y = 0.001; scene.add(grid);
-  const HE = 0.62, A = AMPLITUD*Math.PI/180/2, xT = L*Math.cos(A) + 0.05;
-  const yCinta = HE - L*Math.sin(A) - 0.05, yEst = HE + L*Math.sin(A) - 0.05;
+  const ESUR = ESC.robot === "ur5e", LR = ESUR ? UR.radio : L;
+  const HE = ESUR ? 0.78 : 0.62, A = (ESC.amplitud || AMPLITUD)*Math.PI/180/2, xT = LR*Math.cos(A) + 0.05;
+  const yCinta = HE - LR*Math.sin(A) - 0.05, yEst = HE + LR*Math.sin(A) - 0.05;
+  // mallas del UR5e (Universal Robots, Universal_Robots_ROS2_Description 4.4.1, BSD-3-Clause)
+  const MALLAS = "https://cdn.jsdelivr.net/gh/UniversalRobots/Universal_Robots_ROS2_Description@4.4.1/meshes/ur5e/collision/";
+  const cacheSTL = {};
+  function cargarSTL(nombre) {
+    if (!cacheSTL[nombre]) cacheSTL[nombre] = fetch(MALLAS + nombre + ".stl").then(r => r.arrayBuffer()).then(buf => {
+      const dv = new DataView(buf), n = dv.getUint32(80, true), pos = new Float32Array(n*9);
+      for (let i = 0; i < n; i++) for (let v = 0; v < 3; v++) for (let k = 0; k < 3; k++) pos[i*9 + v*3 + k] = dv.getFloat32(84 + i*50 + 12 + v*12 + k*4, true);
+      const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.computeVertexNormals(); return geo; });
+    return cacheSTL[nombre];
+  }
+  const RAD = Math.PI/180;
+  const POSE = window.POSE_UR || {m1:0, m2:0, m3:0};   // muñeca fija
+  function crearUR(padre, colorTapa) {     // cadena cinemática del UR5e (marcos de la descripción oficial)
+    const raiz = new THREE.Group(); raiz.rotation.x = -Math.PI/2; raiz.position.y = HE - 0.1625; padre.add(raiz);
+    const art = (p, xyz, rpy) => { const o = new THREE.Group(); o.position.set(...xyz); o.rotation.set(rpy[0], rpy[1], rpy[2], "ZYX"); p.add(o);
+      const giro = new THREE.Group(); o.add(giro); return giro; };
+    const malla = (link, nombre, xyz, rpy, color) => cargarSTL(nombre).then(geo => { const m = new THREE.Mesh(geo, mat(color, {metalness:.25, roughness:.45}));
+      m.position.set(...xyz); m.rotation.set(rpy[0], rpy[1], rpy[2], "ZYX"); m.castShadow = true; link.add(m); });
+    const baseI = art(raiz, [0,0,0], [0,0,Math.PI]);
+    const gris = 0xd5d9df, tapa = colorTapa;
+    malla(baseI, "base", [0,0,0], [0,0,Math.PI], gris);
+    const hombro = art(baseI, [0,0,0.1625], [0,0,0]); malla(hombro, "shoulder", [0,0,0], [0,0,Math.PI], tapa);
+    const brazoUR = art(hombro, [0,0,0], [Math.PI/2,0,0]); malla(brazoUR, "upperarm", [0,0,0.138], [90*RAD,0,-90*RAD], gris);
+    const codo = art(brazoUR, [-0.425,0,0], [0,0,0]); malla(codo, "forearm", [0,0,0.007], [90*RAD,0,-90*RAD], gris);
+    const m1 = art(codo, [-0.3922,0,0.1333], [0,0,0]); malla(m1, "wrist1", [0,0,-0.127], [90*RAD,0,0], tapa);
+    const m2 = art(m1, [0,-0.0997,0], [Math.PI/2,0,0]); malla(m2, "wrist2", [0,0,-0.0997], [0,0,0], tapa);
+    const m3 = art(m2, [0,0.0996,0], [Math.PI/2,Math.PI,Math.PI]); malla(m3, "wrist3", [0,-0.0005,-0.0989], [90*RAD,0,0], 0x3b4250);
+    return {hombro, brazoUR, codo, m1, m2, m3};
+  }
   const piezaMat = mat(0xd64545);
 
   function estacion(z0, etiquetaColor) {
     const g = new THREE.Group(); g.position.z = z0; scene.add(g);
-    const ped = caja(0.22, HE-0.05, 0.22, mat(etiquetaColor)); ped.position.set(0, (HE-0.05)/2, -0.12); g.add(ped);
+    const ped = ESUR ? caja(0.3, HE-0.1625, 0.3, mat(0x59606b)) : caja(0.22, HE-0.05, 0.22, mat(etiquetaColor));
+    if (ESUR) ped.position.set(0, (HE-0.1625)/2, 0); else ped.position.set(0, (HE-0.05)/2, -0.12); g.add(ped);
+    const urJ = ESUR ? crearUR(g, etiquetaColor) : null;
     const motor = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.16, 32), mat(0x2f3542)); motor.rotation.x = Math.PI/2; motor.position.set(0, HE, -0.22); g.add(motor);
     const red = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.06, 32), mat(0x59606b, {metalness:.5})); red.rotation.x = Math.PI/2; red.position.set(0, HE, -0.11); g.add(red);
+    if (ESUR) { motor.visible = red.visible = false; }
     const brazo = new THREE.Group(); brazo.position.set(0, HE, 0); g.add(brazo);
     const esl = caja(L, 0.05, 0.06, mat(0xc9d1dc, {metalness:.4})); esl.position.x = L/2; brazo.add(esl);
     const buje = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.1, 32), mat(0x3b4250)); buje.rotation.x = Math.PI/2; brazo.add(buje);
-    const pinza = new THREE.Group(); pinza.position.x = L; brazo.add(pinza);
+    if (ESUR) esl.visible = buje.visible = false;
+    const pinza = new THREE.Group(); pinza.position.x = LR; brazo.add(pinza);
     const p1 = caja(0.02, 0.09, 0.05, mat(0x3b4250)); p1.position.x = 0.01; pinza.add(p1);
     const dA = caja(0.06, 0.012, 0.05, mat(0x3b4250)); dA.position.set(0.05, 0.045, 0); pinza.add(dA); const dB = dA.clone(); dB.position.y = -0.045; pinza.add(dB);
-    const pistola = new THREE.Group(); pistola.position.x = L; brazo.add(pistola);
+    const pistola = new THREE.Group(); pistola.position.x = LR; brazo.add(pistola);
     const cuerpo = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.035, 0.12, 20), mat(0x3b6fb6)); cuerpo.rotation.z = -Math.PI/2; cuerpo.position.x = 0.06; pistola.add(cuerpo);
     const cono = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.16, 20, 1, true), new THREE.MeshBasicMaterial({color:0x3f9a5b, transparent:true, opacity:.25, side:THREE.DoubleSide}));
     cono.rotation.z = Math.PI/2; cono.position.x = 0.2; pistola.add(cono);
@@ -449,10 +510,11 @@ const escena = (() => {
     }
     function pose(Rr, tc, s, d) {     // Rr: simulación de un robot; tc: tiempo dentro del ciclo
       let lo = 0, hi = Rr.t.length-1; while (hi - lo > 1) { const m = (lo+hi) >> 1; if (Rr.t[m] <= tc) lo = m; else hi = m; }
-      const th = Rr.th[lo]; brazo.rotation.z = th; ponMuelle(th, d.k);
+      const th = Rr.th[lo]; brazo.rotation.z = th; if (!ESUR) ponMuelle(th, d.k);
+      if (urJ) { urJ.brazoUR.rotation.z = -th; urJ.m1.rotation.z = POSE.m1; urJ.m2.rotation.z = POSE.m2; urJ.m3.rotation.z = POSE.m3; }
       if (s.tipo !== "pick_place") return "🎨 Pintando";
       const fase = Rr.car[lo], lleva = fase === 1 || fase === 2, per = Rr.periodo;
-      pieza.visible = lleva; if (lleva) pieza.position.set(L*Math.cos(th) + 0.065*Math.cos(th), HE + L*Math.sin(th) + 0.065*Math.sin(th), 0);
+      pieza.visible = lleva; if (lleva) pieza.position.set((LR + 0.065)*Math.cos(th), HE + (LR + 0.065)*Math.sin(th), 0);
       const i0 = Rr.car.indexOf(0), tVuelta = Rr.t[i0];
       const av = lleva ? 0 : Math.min(1, (tc - tVuelta) / Math.max(per - tVuelta, 1e-6));
       dejadas.forEach((o, i) => { o.visible = !(lleva && i === 0); o.position.set(xT + 0.02, yEst + 0.035, (i + av)*0.28); });
@@ -464,8 +526,8 @@ const escena = (() => {
   }
   const estaciones = [estacion(0, 0xf0a23b)];
   if (ESC.dosRobots) estaciones.push(estacion(-1.5, 0x3b6fb6));
-  let az = -0.75, el = 0.14, dist = ESC.dosRobots ? 4.2 : 2.9;
-  const target = new THREE.Vector3(0.25, 0.6, ESC.dosRobots ? -0.55 : 0.2);
+  let az = -0.75, el = 0.14, dist = (ESC.dosRobots ? 4.2 : 2.9) * (ESUR ? 1.25 : 1);
+  const target = new THREE.Vector3(ESUR ? 0.4 : 0.25, ESUR ? 0.75 : 0.6, ESC.dosRobots ? -0.55 : 0.2);
   function colocar() { cam.position.set(target.x + dist*Math.sin(az)*Math.cos(el), target.y + dist*Math.sin(el), target.z + dist*Math.cos(az)*Math.cos(el)); cam.lookAt(target); }
   let arr = null; const cv = renderer.domElement;
   cv.addEventListener("pointerdown", e => { arr = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); });

@@ -37,3 +37,5 @@ jupyter notebook practica_robotica_verde.ipynb
 | `_dev/generar_notebook.py` | Fuente del notebook y de `docs/` (para el profesorado) |
 
 Los modelos son **didácticos**: sus parámetros son del orden de un brazo industrial pequeño y sirven para ver tendencias, no para dimensionar un robot real.
+
+**Créditos:** el modelo del UR5e (labs 1 y 5) usa los parámetros físicos y las mallas 3D simplificadas de [Universal_Robots_ROS2_Description](https://github.com/UniversalRobots/Universal_Robots_ROS2_Description) (v4.4.1, licencia BSD-3-Clause, © Universal Robots A/S), cargadas desde jsDelivr. Motor y reductora del UR5e son estimaciones propias. Esta práctica no está asociada a Universal Robots.

@@ -29,6 +29,24 @@ MATERIALES = {
 }
 
 
+# UR5e con el brazo extendido y solo el hombro moviéndose (el codo y la muñeca, fijos).
+# Masas y centros de masa: Universal Robots, Universal_Robots_ROS2_Description 4.4.1
+# (config/ur5e/physical_parameters.yaml, BSD-3-Clause). Motor y reductora: estimados
+# (reductora armónica N≈101; par máximo del hombro 150 N·m; velocidad máxima 180 °/s).
+def _parametros_ur5e():
+    L_sup, L_ant, pinza = 0.425, 0.3922, 0.10
+    m_sup, m_ant, m_mun = 8.058, 2.846, 1.37 + 1.3 + 0.365
+    r_sup, r_ant, r_mun = 0.2125, L_sup + 0.2422, L_sup + L_ant
+    inercia = (m_sup * r_sup**2 + m_sup * L_sup**2 / 12 + m_ant * r_ant**2 + m_ant * L_ant**2 / 12
+               + m_mun * r_mun**2)
+    return {"masa_brazo": m_sup + m_ant + m_mun, "inercia": inercia,
+            "momento": m_sup * r_sup + m_ant * r_ant + m_mun * r_mun,
+            "radio_carga": r_mun + pinza, "par_max": 150.0, "vel_max": np.pi}
+
+
+UR5E = _parametros_ur5e()
+
+
 @dataclass
 class Diseno:
     """Decisiones de diseño del brazo."""
@@ -41,6 +59,7 @@ class Diseno:
     reductora: float = 100.0        # relación N
     regeneracion: float = 0.0       # fracción de la energía de frenado recuperada (0-1)
     nombre: str = ""
+    robot: str = "generico"         # "generico" (brazo de una pieza) o "ur5e" (ver ur5e())
 
     # parámetros de motor y controlador (no hace falta tocarlos)
     J_motor: float = 1e-4           # kg·m², inercia del rotor
@@ -55,12 +74,24 @@ class Diseno:
 
     @property
     def masa_eslabon(self):
+        if self.robot == "ur5e":
+            return UR5E["masa_brazo"]
         return MATERIALES[self.material]["masa"] * self.longitud / 0.5
 
     @property
     def inercia(self):
-        L = self.longitud
-        return self.masa_eslabon * L**2 / 3 + self.contrapeso * self.dist_contrapeso**2
+        """Inercia del brazo (sin carga) respecto al eje, kg·m²."""
+        base = UR5E["inercia"] if self.robot == "ur5e" else self.masa_eslabon * self.longitud**2 / 3
+        return base + self.contrapeso * self.dist_contrapeso**2
+
+    @property
+    def momento_gravedad(self):
+        """Masa × distancia del centro de masas del brazo al eje, kg·m."""
+        return UR5E["momento"] if self.robot == "ur5e" else self.masa_eslabon * self.longitud / 2
+
+    @property
+    def radio_carga(self):
+        return UR5E["radio_carga"] if self.robot == "ur5e" else self.longitud
 
     def etiqueta(self):
         if self.nombre:
@@ -102,6 +133,14 @@ class Tarea:
         return 2 * (self.t_mov + self.t_espera)
 
 
+def ur5e(**cambios) -> "Diseno":
+    """Diseño de un UR5e (solo se mueve el hombro). Motor y reductora estimados."""
+    base = dict(robot="ur5e", material="aluminio", reductora=101.0, J_motor=7e-5, k_t=0.125, R=0.25,
+                b_motor=3e-5, nombre="UR5e")
+    base.update(cambios)
+    return Diseno(**base)
+
+
 # ----------------------------------------------------------------------------- perfiles
 def _minjerk(T, th0, th1, n=300):
     t = np.linspace(0, T, n)
@@ -114,12 +153,15 @@ def _minjerk(T, th0, th1, n=300):
 
 
 def _par_gravedad(d: Diseno, th, carga):
-    L = d.longitud
-    return G_ACC * (d.masa_eslabon * L / 2 + carga * L - d.contrapeso * d.dist_contrapeso) * np.cos(th)
+    return G_ACC * (d.momento_gravedad + carga * d.radio_carga - d.contrapeso * d.dist_contrapeso) * np.cos(th)
+
+
+def _par_articulacion(d: Diseno, th, a, carga):
+    return (d.inercia + carga * d.radio_carga**2) * a + _par_gravedad(d, th, carga) + d.muelle_k * th
 
 
 def _potencia(d: Diseno, th, w, a, carga):
-    J = d.inercia + carga * d.longitud**2
+    J = d.inercia + carga * d.radio_carga**2
     N = d.reductora
     tau_art = J * a + _par_gravedad(d, th, carga) + d.muelle_k * th
     tau_m = tau_art / N + d.J_motor * N * a + d.b_motor * N * w
@@ -179,17 +221,29 @@ def energia_ciclo(d: Diseno, t: Tarea) -> float:
 
 
 def muelle_sintonizado(d: Diseno, t: Tarea) -> float:
-    """Rigidez que hace resonar el brazo (sin carga útil) a la cadencia de la tarea de vaivén."""
+    """Rigidez que hace resonar el brazo (con su carga) a la cadencia de la tarea de vaivén."""
     om = 2 * np.pi / (2 * t.t_mov)
-    J_ef = d.inercia + d.carga * d.longitud**2 + d.J_motor * d.reductora**2
+    J_ef = d.inercia + d.carga * d.radio_carga**2 + d.J_motor * d.reductora**2
     return J_ef * om**2
 
 
 def contrapeso_equilibrado(d: Diseno, con_carga=False) -> float:
-    """Contrapeso (kg) que anula el par de gravedad del eslabón (y de la carga, si se pide)."""
-    L = d.longitud
-    m = d.masa_eslabon * L / 2 + (d.carga * L if con_carga else 0)
-    return m / d.dist_contrapeso
+    """Contrapeso (kg) que anula el par de gravedad del brazo (y de la carga, si se pide)."""
+    return (d.momento_gravedad + (d.carga * d.radio_carga if con_carga else 0)) / d.dist_contrapeso
+
+
+def limites(d: Diseno, t: Tarea):
+    """Velocidad (rad/s) y par (N·m) máximos que pide la tarea en la articulación."""
+    A = np.radians(t.amplitud)
+    if t.tipo == "vaiven":
+        om = np.pi / t.t_mov
+        tt = np.linspace(0, 2 * t.t_mov, 400)
+        th = -A / 2 * np.cos(om * tt); w = A / 2 * om * np.sin(om * tt); a = A / 2 * om**2 * np.cos(om * tt)
+        par = np.abs(_par_articulacion(d, th, a, d.carga)).max()
+    else:
+        _, th, w, a = _minjerk(t.t_mov, -A / 2, A / 2)
+        par = np.abs(_par_articulacion(d, th, a, d.carga)).max()
+    return {"vel_max": float(np.abs(w).max()), "par_max": float(par)}
 
 
 def barrido_escalado(d: Diseno, t: Tarea, factores=None):

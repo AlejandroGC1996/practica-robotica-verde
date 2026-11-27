@@ -32,11 +32,11 @@ celda de tres robots que hay que programar y optimizar.
 
 | Lab | Pregunta | Dominio de la Robótica Verde |
 |---|---|---|
-| 1 | ¿Rápido o despacio? | Operación: comportamiento |
+| 1 | ¿Rápido o despacio? (UR5e) | Operación: comportamiento |
 | 2 | Aligerar el brazo y elegir la reductora | Operación: hardware |
 | 3 | ¿Añadir peso para gastar menos? | Operación: hardware |
 | 4 | Un muelle que almacena energía | Operación: hardware |
-| 5 | La energía de frenar | Operación: hardware y programación |
+| 5 | La energía de frenar (dos UR5e) | Operación: hardware y programación |
 | 6 | Programar la celda | Operación: programación de operaciones |
 | 7 | Optimizar… y lo que cuesta | Computación |
 
@@ -46,8 +46,10 @@ otros no.
 
 > 💾 **Antes de empezar: Archivo → Guardar una copia en Drive.** Si no, perderás tus notas al cerrar.
 
-> Los modelos son **didácticos**: parámetros del orden de un brazo industrial pequeño, válidos
-> para ver tendencias, no para dimensionar un robot real.
+> Los modelos son **didácticos**. En los labs 1 y 5 el robot es un UR5e con el brazo extendido y solo el
+> hombro moviéndose (masas, centros de masa, límites y mallas 3D de Universal Robots, licencia BSD-3;
+> motor y reductora estimados). En los labs 2-4, un brazo genérico de prototipo para probar cambios de
+> diseño que un robot comercial no permite.
 """)
 
 code(r"""
@@ -90,7 +92,9 @@ md(r"""
 ---
 ## Lab 1 · ¿Rápido o despacio?
 
-La línea entrega **una pieza cada 3 s**. El robot puede subirla deprisa y esperar, o moverse despacio.
+Un **UR5e** (un cobot real: masas y límites de Universal Robots) sube piezas de una cinta a una
+estantería. La línea entrega **una pieza cada 3 s**. Puede subirla deprisa y esperar, o moverse despacio.
+Si intentas ir más rápido de lo que el UR5e puede, verás un aviso en rojo.
 
 1. ✏️ *Predicción:* ¿qué gastará menos, ir deprisa y esperar u ocupar toda la ventana?
 2. Pulsa **Comparar todas** con el controlador *eficiente (5 W)* y el motor sujetando en las esperas.
@@ -144,7 +148,7 @@ code("apps.lab4_muelle()")
 md(r"""
 ## Lab 5 · La energía de frenar
 
-Dos robots iguales suben piezas sin parar. Cada frenada devuelve energía.
+Dos **UR5e** suben piezas sin parar. Cada frenada devuelve energía.
 
 1. ✏️ *Predicción:* ¿se puede ahorrar sin comprar nada?
 2. Pulsa **Comparar todas**. Después, con el **bus común**, mueve el desfase.
