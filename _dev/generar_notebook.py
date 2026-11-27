@@ -51,18 +51,20 @@ otros no.
 """)
 
 code(r"""
-# ▶ Ejecuta esta celda una vez (descarga el código de la práctica)
-import os, sys, subprocess
+# ▶ Ejecuta esta celda una vez (descarga la última versión del código de la práctica)
+import os, sys, subprocess, importlib
 REPO = "https://github.com/AlejandroGC1996/practica-robotica-verde"
-try:
-    import greenrob                                  # ya disponible (ejecución local)
-except ImportError:
-    if os.path.exists("greenrob.zip"):               # alternativa: zip subido a mano a Colab
-        import zipfile; zipfile.ZipFile("greenrob.zip").extractall(".")
-    elif not os.path.isdir("practica-robotica-verde"):
-        subprocess.run(["git", "clone", "-q", REPO], check=True)
-    sys.path.insert(0, "practica-robotica-verde")
-    import greenrob
+CARPETA = "practica-robotica-verde"
+if os.path.exists("greenrob.zip"):                   # alternativa: zip subido a mano a Colab
+    import zipfile; zipfile.ZipFile("greenrob.zip").extractall(CARPETA)
+elif os.path.isdir(os.path.join(CARPETA, ".git")):   # ya descargado antes: actualizar
+    subprocess.run(["git", "-C", CARPETA, "pull", "-q"], check=False)
+elif not os.path.isdir("greenrob"):                  # primera vez en Colab
+    subprocess.run(["git", "clone", "-q", REPO, CARPETA], check=True)
+if os.path.isdir(CARPETA) and CARPETA not in sys.path:
+    sys.path.insert(0, CARPETA)
+for m in [m for m in list(sys.modules) if m == "greenrob" or m.startswith("greenrob.")]:
+    del sys.modules[m]                               # por si había una versión antigua cargada
 from greenrob import apps
 print("Listo: ya puedes abrir los laboratorios")
 """)
