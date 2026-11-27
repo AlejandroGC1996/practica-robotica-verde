@@ -7,6 +7,7 @@
 <style>
   :root { --bg:#f6f7f9; --panel:#fff; --ink:#1d2433; --muted:#667085; --line:#e4e7ec; --azul:#3b6fb6; --verde:#3f9a5b; --rojo:#d64545; }
   * { box-sizing:border-box; }
+  .app > *, .graficas > * { min-width:0; } body { overflow-x:hidden; } td select, td input { max-width:100%; }
   body { margin:0; font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
   .app { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(330px,1fr); gap:12px; padding:12px; }
   .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px; } .full { grid-column:1 / -1; }
@@ -245,7 +246,7 @@ function dibujarVista() {
   zonas.forEach((z, i) => { const x = 20 + i*(zw + 20), y = 14, ocup = activas.filter(f => f.zona === z);
     c.fillStyle = ocup.length ? ZCOL[z] + "33" : "#f6f7f9"; c.strokeStyle = ZCOL[z]; c.lineWidth = 2;
     c.beginPath(); c.roundRect(x, y, zw, 70, 8); c.fill(); c.stroke();
-    c.fillStyle = ZCOL[z]; c.font = "bold 13px system-ui"; c.fillText(ZNOM[z] + (z === "FreeZone" ? " (sin límite)" : " (1 a la vez)"), x + 8, y + 18);
+    c.fillStyle = ZCOL[z]; c.font = "bold 13px system-ui"; c.fillText(ZNOM[z] + (zw < 170 ? "" : z === "FreeZone" ? " (sin límite)" : " (1 a la vez)"), x + 8, y + 18);
     c.font = "12px system-ui"; c.fillStyle = "#1d2433";
     c.fillText(ocup.length ? "Operación " + ocup.map(f => f.op).join(", ") : "libre", x + 8, y + 40); });
   [0,1,2].map(r => { const x = 20 + (r + 0.5)*(W - 40)/3, y = 175, a = activas.find(f => f.robot === r);

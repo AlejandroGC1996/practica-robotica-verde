@@ -8,6 +8,7 @@
   :root { --bg:#f6f7f9; --panel:#fff; --ink:#1d2433; --muted:#667085; --line:#e4e7ec;
           --azul:#3b6fb6; --naranja:#e8833a; --verde:#3f9a5b; --rojo:#d64545; --gris:#98a2b3; }
   * { box-sizing:border-box; }
+  .app > *, .graficas > * { min-width:0; } body { overflow-x:hidden; } td select, td input { max-width:100%; }
   body { margin:0; font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
   .app { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(280px,1fr); gap:12px; padding:12px; }
   .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px; }
