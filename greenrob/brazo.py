@@ -48,7 +48,7 @@ class Diseno:
     R: float = 1.0                  # ohm
     b_motor: float = 2e-5           # N·m·s/rad, rozamiento viscoso en el motor
     P_reposo: float = 5.0           # W, controlador encendido
-    P_dormido: float = 0.5          # W, controlador en reposo profundo
+    P_dormido: float = 1.0          # W, controlador en reposo profundo
 
     def copia(self, **cambios):
         return replace(self, **cambios)

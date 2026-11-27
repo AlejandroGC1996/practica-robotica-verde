@@ -27,12 +27,13 @@ jupyter notebook practica_robotica_verde.ipynb
 
 | Ruta | Qué es |
 |---|---|
-| `practica_robotica_verde.ipynb` | El notebook de la práctica |
-| `greenrob/brazo.py` | Modelo de un brazo de una articulación: material, contrapeso, muelle, reductora, regeneración, esperas; ciclo de vida; bus de continua común |
-| `greenrob/celda.py` | Celda de 10 operaciones y 3 robots con zonas compartidas, precedencias y deadline |
-| `greenrob/optim.py` | Búsqueda aleatoria, evolución diferencial, evolución diferencial con subrogado y balance entre energía de operación y de cómputo |
-| `greenrob/viz.py` | Animaciones y gráficas |
-| `salidas/` | El notebook ya ejecutado, como referencia |
-| `_dev/generar_notebook.py` | Fuente del notebook (para el profesorado) |
+| `practica_robotica_verde.ipynb` | El notebook: guía de los 7 laboratorios interactivos |
+| `docs/` | Los mismos laboratorios como páginas web (`index.html`, `lab1.html` … `lab7.html`, `libre.html`); se abren con doble clic, con internet |
+| `greenrob/web/` | Las interfaces: `laboratorio.html` (labs 1-5 y libre, configurados por escenario), `celda.html` (lab 6), `optimizacion.html` (lab 7) y `nucleo_celda.js` |
+| `greenrob/apps.py` | Escenarios de cada laboratorio y funciones que los muestran en el notebook |
+| `greenrob/brazo.py`, `celda.py`, `optim.py` | El mismo modelo en Python (brazo, celda, optimización con subrogado) |
+| `greenrob/viz.py` | Gráficas con matplotlib para la parte de código |
+| `salidas/` | El notebook ya ejecutado y el zip para subir a Colab a mano |
+| `_dev/generar_notebook.py` | Fuente del notebook y de `docs/` (para el profesorado) |
 
-Los modelos son **didácticos**: sus parámetros son del orden de un brazo industrial pequeño y sirven para ver tendencias, no para dimensionar un robot real. Las energías incorporadas de los materiales son orientativas.
+Los modelos son **didácticos**: sus parámetros son del orden de un brazo industrial pequeño y sirven para ver tendencias, no para dimensionar un robot real.

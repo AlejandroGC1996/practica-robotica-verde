@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 7 · Optimizar y lo que cuesta</title>
+<style>
+  :root { --bg:#f6f7f9; --panel:#fff; --ink:#1d2433; --muted:#667085; --line:#e4e7ec; --azul:#3b6fb6; --verde:#3f9a5b; --rojo:#d64545; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+  .app { display:grid; grid-template-columns:minmax(280px,0.8fr) minmax(0,1.6fr); gap:12px; padding:12px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px; } .full { grid-column:1 / -1; }
+  h1 { font-size:19px; margin:0 0 4px; } h2 { font-size:12.5px; margin:0 0 8px; color:var(--muted); font-weight:700; text-transform:uppercase; letter-spacing:.05em; }
+  .pregunta { margin-top:8px; padding:8px 10px; background:#fff8e6; border-left:4px solid #f0a23b; border-radius:6px; }
+  .ctl { margin-bottom:12px; } .ctl label { display:flex; justify-content:space-between; font-weight:600; font-size:13px; } .ctl label span { font-weight:400; color:var(--muted); }
+  .ctl input[type=range] { width:100%; } .ctl select { width:100%; padding:5px; border-radius:6px; border:1px solid var(--line); font:inherit; }
+  .ayuda { font-size:12px; color:var(--muted); }
+  button { font:inherit; border:1px solid var(--line); background:#fff; border-radius:6px; padding:6px 12px; cursor:pointer; }
+  button.prim { background:var(--azul); color:#fff; border-color:var(--azul); }
+  canvas { width:100%; display:block; height:270px; }
+  .graficas { display:grid; grid-template-rows:auto auto; gap:12px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; } td,th { padding:4px 6px; border-bottom:1px solid var(--line); text-align:right; } td:first-child,th:first-child { text-align:left; }
+  .chip { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:6px; }
+  .leyenda span { margin-right:12px; font-size:12px; color:var(--muted); }
+  label.chk { display:flex; gap:8px; align-items:center; font-weight:600; margin-bottom:6px; }
+  @media (max-width:860px) { .app { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<!--NUCLEO_CELDA-->
+<div class="app">
+  <div class="card full">
+    <h1>Lab 7 · Optimizar… y lo que cuesta optimizar</h1>
+    <p style="margin:0">Un algoritmo busca por ti el mejor plan de la celda del lab 6. Pero cada plan que prueba hay que <b>simularlo</b>, y suponemos que el simulador
+      (un gemelo digital detallado) tarda <b>varios segundos</b> en un ordenador de <b>100 W</b>. Buscar mejor también gasta energía.</p>
+    <div class="pregunta">🤔 ¿Cuándo deja de compensar seguir optimizando? ¿Cambia la respuesta si el plan se va a usar muchas veces? ¿Y si usamos un modelo subrogado?</div>
+  </div>
+  <div class="card">
+    <h2>Qué comparar</h2>
+    <label class="chk"><input type="checkbox" id="m_al" checked> Búsqueda aleatoria</label>
+    <label class="chk"><input type="checkbox" id="m_de" checked> Evolución diferencial</label>
+    <label class="chk"><input type="checkbox" id="m_sm"> Evolución diferencial + subrogado</label>
+    <div class="ayuda" style="margin:-2px 0 10px 26px">Un modelo rápido aprende de lo ya simulado y elige qué planes merece la pena simular.</div>
+    <div class="ctl"><label>Presupuesto <span id="v_pres"></span></label><input type="range" id="pres" min="100" max="2000" step="50" value="1200">
+      <div class="ayuda">Número máximo de simulaciones.</div></div>
+    <div class="ctl"><label>El plan se usará <span id="v_rep"></span></label><input type="range" id="rep" min="0" max="6" step="1" value="0">
+      <div class="ayuda">Cuantas más veces se ejecute la celda con el plan, más pesa el ahorro de operación.</div></div>
+    <div class="ctl"><label>Cada simulación tarda <span id="v_seg"></span></label><select id="seg"><option value="1">1 s (simulador sencillo)</option><option value="5" selected>5 s</option><option value="20">20 s (gemelo digital muy detallado)</option></select></div>
+    <div class="ctl" id="c_part"><label>Subrogado: fracción que se simula <span id="v_part"></span></label><input type="range" id="part" min="0.1" max="1" step="0.1" value="0.3"></div>
+    <div class="ctl"><label>Semilla <span id="v_sem"></span></label><div style="display:flex;gap:6px"><button id="b_sem">Otra semilla 🎲</button></div>
+      <div class="ayuda">Los algoritmos tienen azar: repite con otra semilla para ver si la conclusión se mantiene.</div></div>
+    <button class="prim" id="b_run" style="width:100%">▶ Optimizar</button>
+    <div class="ayuda" id="estado" style="margin-top:6px"></div>
+  </div>
+  <div class="graficas">
+    <div class="card"><h2>Mejor plan encontrado según la energía gastada en calcular</h2><canvas id="g_conv"></canvas><div class="leyenda" id="l_conv"></div></div>
+    <div class="card"><h2>Balance: operar el plan N veces + calcularlo</h2><canvas id="g_bal"></canvas>
+      <div class="leyenda" id="l_bal"></div></div>
+  </div>
+  <div class="card full"><h2>Resumen</h2><table><thead><tr><th>Método</th><th>Simulaciones</th><th>Energía del mejor plan</th><th>Energía de cálculo</th><th>Parar en</th><th>Total en ese punto</th></tr></thead><tbody id="resumen"></tbody></table></div>
+</div>
+<script>
+const C = window.CELDA, $ = id => document.getElementById(id);
+const REPS = [1, 2, 5, 10, 50, 100, 1000], COLS = {"Búsqueda aleatoria":"#8d96a5", "Evolución diferencial":"#e8833a"}, COL_SM = "#3f9a5b";
+let semilla = 1, resultados = [];
+const col = m => COLS[m] || COL_SM;
+function etiquetas() { $("v_pres").textContent = $("pres").value + " simulaciones"; const n = REPS[+$("rep").value];
+  $("v_rep").textContent = n === 1 ? "1 vez" : n + " veces"; $("v_part").textContent = Math.round(+$("part").value*100) + " %"; $("v_sem").textContent = semilla;
+  $("c_part").style.opacity = $("m_sm").checked ? 1 : 0.4; }
+function balance(reg, rep) { // por cada punto del historial: total = energía del mejor plan × repeticiones + cálculo (solo desde que hay un plan válido)
+  const pts = reg.hist.filter(h => h.cumple).map(h => ({...h, tot:h.E*rep + h.Ecomp}));
+  let par = null; for (const p of pts) if (!par || p.tot < par.tot) par = p; return {pts, par}; }
+function optimizar() {
+  $("estado").textContent = "Calculando…";
+  setTimeout(() => {
+    const coste = {seg:+$("seg").value, W:100}, pres = +$("pres").value; resultados = [];
+    const t = performance.now();
+    if ($("m_al").checked) resultados.push(C.aleatoria(pres, semilla, coste));
+    if ($("m_de").checked) resultados.push(C.de(pres, semilla, coste));
+    if ($("m_sm").checked) resultados.push(C.deSubrogado(pres, semilla, coste, +$("part").value));
+    $("estado").textContent = `Hecho en ${((performance.now() - t)/1000).toFixed(1)} s de tu ordenador (las simulaciones se cuentan como si tardaran ${coste.seg} s cada una).`;
+    dibujar();
+  }, 30);
+}
+function prep(cv) { const r = cv.getBoundingClientRect(), k = window.devicePixelRatio || 1; cv.width = r.width*k; cv.height = r.height*k;
+  const c = cv.getContext("2d"); c.setTransform(k,0,0,k,0,0); return {c, W:r.width, H:r.height}; }
+function ejes(c, W, H, x0, x1, y0, y1, xl, yl) { const m = {l:56, r:12, t:12, b:30};
+  const X = x => m.l + (x-x0)/(x1-x0)*(W-m.l-m.r), Y = y => H-m.b - (y-y0)/(y1-y0)*(H-m.t-m.b);
+  const paso = (a, b) => { const st = Math.pow(10, Math.floor(Math.log10((b-a)/4))); return [1,2,5,10].map(v => v*st).find(v => (b-a)/v <= 6); };
+  c.strokeStyle = "#e4e7ec"; c.fillStyle = "#667085"; c.font = "11px system-ui"; c.lineWidth = 1;
+  const sx = paso(x0, x1), sy = paso(y0, y1); c.textAlign = "center";
+  for (let v = Math.ceil(x0/sx)*sx; v <= x1; v += sx) { c.beginPath(); c.moveTo(X(v), m.t); c.lineTo(X(v), H-m.b); c.stroke(); c.fillText(+v.toFixed(1), X(v), H-m.b+13); }
+  c.textAlign = "right"; for (let v = Math.ceil(y0/sy)*sy; v <= y1; v += sy) { c.beginPath(); c.moveTo(m.l, Y(v)); c.lineTo(W-m.r, Y(v)); c.stroke(); c.fillText(+v.toFixed(0), m.l-4, Y(v)+4); }
+  c.textAlign = "center"; c.fillText(xl, (m.l+W)/2, H-2); c.textAlign = "left"; c.fillText(yl, m.l+4, 10); return {X, Y}; }
+const escalon = (c, X, Y, pts, kx, ky, color, w = 2.2, dash = []) => { c.beginPath(); pts.forEach((p, i) => { if (!i) c.moveTo(X(p[kx]), Y(p[ky])); else { c.lineTo(X(p[kx]), Y(pts[i-1][ky])); c.lineTo(X(p[kx]), Y(p[ky])); } });
+  c.strokeStyle = color; c.lineWidth = w; c.setLineDash(dash); c.stroke(); c.setLineDash([]); };
+function dibujar() {
+  etiquetas(); if (!resultados.length) return;
+  const rep = REPS[+$("rep").value], xmax = Math.max(...resultados.map(r => r.hist[r.hist.length-1].Ecomp));
+  { const {c, W, H} = prep($("g_conv")), validos = resultados.flatMap(r => r.hist.filter(h => h.cumple).map(h => h.f));
+    const y0 = Math.min(...validos)*0.97, y1 = Math.min(Math.max(...validos), y0*1.6);
+    const {X, Y} = ejes(c, W, H, 0, xmax, y0, y1, "energía gastada en calcular (Wh)", "Wh del mejor plan");
+    c.save(); c.beginPath(); c.rect(56, 10, W, H-40); c.clip();
+    for (const r of resultados) escalon(c, X, Y, r.hist.filter(h => h.cumple), "Ecomp", "f", col(r.metodo)); c.restore();
+    $("l_conv").innerHTML = resultados.map(r => `<span><span class="chip" style="background:${col(r.metodo)}"></span>${r.metodo}</span>`).join("") + "<span>· más abajo = mejor plan</span>"; }
+  { const {c, W, H} = prep($("g_bal")), bals = resultados.map(r => ({r, ...balance(r, rep)}));
+    const tots = bals.flatMap(b => b.pts.map(p => p.tot)); const y0 = Math.min(...tots)*0.97, y1 = Math.min(Math.max(...tots), y0*1.6);
+    const {X, Y} = ejes(c, W, H, 0, xmax, y0, y1, "energía gastada en calcular (Wh)", "Wh totales");
+    c.save(); c.beginPath(); c.rect(56, 10, W, H-40); c.clip();
+    for (const b of bals) { escalon(c, X, Y, b.pts, "Ecomp", "tot", col(b.r.metodo));
+      if (b.par) { c.fillStyle = col(b.r.metodo); c.beginPath(); c.arc(X(b.par.Ecomp), Y(b.par.tot), 7, 0, 7); c.fill(); c.strokeStyle = "#1d2433"; c.lineWidth = 1.5; c.stroke(); } }
+    c.restore();
+    $("l_bal").innerHTML = bals.map(b => `<span><span class="chip" style="background:${col(b.r.metodo)}"></span>${b.r.metodo}</span>`).join("") + `<span>· ● punto óptimo para parar · el plan se usa ${rep} ${rep === 1 ? "vez" : "veces"}</span>`;
+    $("resumen").innerHTML = bals.map(b => { const u = b.r.hist[b.r.hist.length-1];
+      return `<tr><td><span class="chip" style="background:${col(b.r.metodo)}"></span>${b.r.metodo}</td><td>${u.n}</td><td>${u.cumple ? u.E.toFixed(0) + " Wh" : "ninguno cumple"}</td><td>${u.Ecomp.toFixed(0)} Wh</td>
+        <td>${b.par ? b.par.n + " simulaciones" : "—"}</td><td>${b.par ? b.par.tot.toFixed(0) + " Wh" : "—"}</td></tr>`; }).join(""); }
+}
+for (const id of ["pres", "part", "seg", "m_al", "m_de", "m_sm"]) $(id).addEventListener("input", etiquetas);
+$("rep").addEventListener("input", dibujar);
+$("b_run").onclick = optimizar; $("b_sem").onclick = () => { semilla++; optimizar(); };
+window.addEventListener("resize", dibujar);
+etiquetas(); optimizar();
+</script>
+</body>
+</html>
