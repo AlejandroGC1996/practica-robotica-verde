@@ -87,7 +87,7 @@ WEB_PUBLICA = "https://alejandrogc1996.github.io/practica-robotica-verde/"
 # Botón de pantalla completa: solo aparece si el navegador lo permite (en una pestaña propia sí; dentro de Colab, no)
 BOTON_PANTALLA = """
 <style>
-#btnPantalla{position:fixed;top:8px;right:8px;z-index:9999;padding:6px 12px;border:1px solid #3b6fb6;border-radius:6px;
+#btnPantalla{position:fixed;bottom:12px;right:12px;z-index:9999;padding:6px 12px;border:1px solid #3b6fb6;border-radius:6px;
   background:#fff;color:#3b6fb6;font:600 14px system-ui,sans-serif;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.15)}
 #btnPantalla:hover{background:#3b6fb6;color:#fff}
 </style>

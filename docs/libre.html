@@ -31,6 +31,7 @@
   .fila { display:flex; gap:6px; flex-wrap:wrap; }
   button { font:inherit; border:1px solid var(--line); background:#fff; border-radius:6px; padding:5px 10px; cursor:pointer; }
   button:hover { background:#f2f4f7; } button.prim { background:var(--azul); color:#fff; border-color:var(--azul); }
+  .vista { font-size:13px; color:var(--muted); margin:-4px 0 6px; gap:6px; align-items:center; } .vista button { padding:3px 9px; font-size:13px; }
   button.dec { border-color:#c7d2e3; background:#f3f6fb; } button.dec.on { background:var(--azul); color:#fff; border-color:var(--azul); }
   .kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:10px; }
   .kpi { background:var(--bg); border-radius:8px; padding:8px; }
@@ -79,7 +80,7 @@
 
   <div class="graficas full">
     <div class="card"><h2 id="g1_t">Potencia que toma de la red durante un ciclo</h2><canvas class="plot" id="g1"></canvas><div class="leyenda" id="g1_l"></div></div>
-    <div class="card"><h2 id="g2_t"></h2><canvas class="plot" id="g2"></canvas><div class="leyenda" id="g2_l"></div></div>
+    <div class="card"><h2 id="g2_t"></h2><div class="fila vista" id="g2_vista">Mostrar: <button class="dec on" data-v="total">Total</button><button class="dec" data-v="mov">Solo moviéndose</button><button class="dec" data-v="ambas">Las dos</button></div><canvas class="plot" id="g2"></canvas><div class="leyenda" id="g2_l"></div></div>
   </div>
   <div class="card full"><h2>Comparación</h2>
     <table id="tabla"><thead><tr><th>Decisión</th><th class="num" id="th_e">Energía por pieza</th><th class="num">vs. primera</th><th class="num col_d">Moviéndose</th><th class="num col_d">Esperando</th><th class="num">Pico</th><th></th></tr></thead><tbody></tbody></table>
@@ -267,6 +268,7 @@ function textoFijo() {
   if (!ESC.controles.includes("preposo")) f.push(`controlador de ${s.preposo} W`);
   return f.join(" · ");
 }
+document.querySelectorAll("#g2_vista button").forEach(b => b.onclick = () => { VISTA = b.dataset.v; dibujarG2(); });
 function construirDecisiones() {
   const cont = $("decisiones"); cont.innerHTML = "";
   if (!ESC.decisiones || !ESC.decisiones.length) { $("h_dec").style.display = cont.style.display = "none"; return; }
@@ -298,7 +300,7 @@ function fmtE(x) { return x >= 100 ? x.toFixed(0) + " J" : x.toFixed(1) + " J"; 
 function actualizar() {
   R = calcular(S);
   for (const id of ESC.controles) { const c = DEF[id]; if (c.tipo === "range") $("v_" + id).textContent = c.fmt(S[c.campo]); }
-  document.querySelectorAll("button.dec").forEach((b, i) => b.classList.toggle("on", i === decActiva));
+  document.querySelectorAll("#decisiones button.dec").forEach((b, i) => b.classList.toggle("on", i === decActiva));
   $("k_e_lbl").textContent = porPieza(); $("th_e").textContent = porPieza();
   $("k_e").textContent = fmtE(R.E);
   $("k_desg").textContent = R.Emov == null ? "" : R.Eesp > 0.05 ? `moviéndose ${fmtE(R.Emov)} · esperando ${fmtE(R.Eesp)}` : "todo en movimiento";
@@ -369,10 +371,31 @@ function dibujarG1() {
   const xc = X(cursorT % R.periodo); c.beginPath(); c.moveTo(xc, 16); c.lineTo(xc, H-32); c.stroke();
   $("g1_l").innerHTML = `<span><span class="chip" style="background:#e8833a"></span>motor</span><span><span class="chip" style="background:#98a2b3"></span>controlador</span><span style="color:#3b6fb6">- - - frenado (energía que se pierde salvo que se recupere)</span>`;
 }
+let VISTA = "total";   // total | mov | ambas (solo en gráficas donde hay esperas)
+const conEsperas = () => !ESC.dosRobots && ESC.tipo !== "vaiven";
 function dibujarG2() {
-  const {c, W, H} = prepara($("g2")), g = ESC.grafica;
-  let series = [], xl = "", yl = "J", xa = 0, ya = 0, titulo = "", leyenda = "";
-  const E = s => calcular(s).E;
+  if (!conEsperas()) VISTA = "total";
+  $("g2_vista").style.display = conEsperas() ? "" : "none";
+  document.querySelectorAll("#g2_vista button").forEach(b => b.classList.toggle("on", b.dataset.v === VISTA));
+  const medidas = VISTA === "ambas" ? ["E", "Emov"] : [VISTA === "mov" ? "Emov" : "E"];
+  let partes = [];
+  for (const campo of medidas) { partes.push(serieG2(campo)); }
+  const P = partes[0], g = ESC.grafica, {c, W, H} = prepara($("g2"));
+  partes.forEach((p, k) => { if (k) p.series.forEach(s => { s.dash = [5, 4]; s.secundaria = true; }); });
+  const series = partes.flatMap(p => p.series), {xl, yl, titulo} = P;
+  const pts = partes.map(p => [p.xa, p.ya]);
+  dibujarSeries(c, W, H, g, series, pts, xl, yl);
+  $("g2_t").textContent = titulo + (VISTA === "mov" ? " · solo la parte en movimiento" : "");
+  $("g2_l").innerHTML = partes[0].series.map(s => `<span><span class="chip" style="background:${s.col}"></span>${s.nombre}</span>`).join("") +
+    `<span><span class="chip" style="background:#d64545;border-radius:5px"></span>tu decisión</span>` + (g !== "contrapeso" ? " · puntos pequeños: mínimo de cada curva" : "") +
+    (VISTA === "ambas" ? " · continua: total · discontinua: solo moviéndose" : "");
+}
+const actual = () => R;
+function serieG2(campo) {
+  const g = ESC.grafica, RR = actual();
+  let series = [], xl = "", yl = "J", xa = 0, ya = 0, titulo = "";
+  const E = s => calcular(s)[campo];
+  const R = {E: RR[campo]};
   if (g === "ritmo") {           // cadencia fija: energía según el tiempo de movimiento, para cada forma de esperar
     const xs = []; for (let x = 0.3; x <= ESC.ventana/2 + 1e-9; x += 0.05) xs.push(+x.toFixed(2));
     const modos = ESC.controles.includes("modo") ? ["motor","freno","dormir"] : [S.modo];
@@ -400,9 +423,12 @@ function dibujarG2() {
     series = [{xs, ys:xs.map(f => E({...S, tmov:S.tmov*f, tesp:S.tesp*f})), col:"#1d2433", nombre:"este diseño"}];
     xa = 1; ya = R.E; xl = "ritmo (1 = actual · >1 más lento)"; titulo = "Energía por ciclo según el ritmo";
   }
-  const todas = series.flatMap(s => s.ys);
-  let y0 = Math.min(...todas, ya), y1 = Math.max(...todas, ya);
-  if (g !== "contrapeso") { y0 = 0; y1 = Math.min(y1, 4*Math.max(Math.min(...todas), 1)); }
+  return {series, xl, yl, xa, ya, titulo};
+}
+function dibujarSeries(c, W, H, g, series, pts, xl, yl) {
+  const todas = series.flatMap(s => s.ys), ya = Math.min(...pts.map(p => p[1])), yb = Math.max(...pts.map(p => p[1]));
+  let y0 = Math.min(...todas, ya), y1 = Math.max(...todas, yb);
+  if (g !== "contrapeso") { y0 = 0; y1 = Math.max(Math.min(y1, 4*Math.max(Math.min(...todas), 1)), yb); }
   const pad = (y1 - y0)*0.08 || 1; y1 += pad; if (g === "contrapeso") y0 -= pad;
   const {X, Y} = ejes(c, W, H, series[0].xs[0], series[0].xs[series[0].xs.length-1], y0, y1, xl, yl);
   c.save(); c.beginPath(); c.rect(48, 14, W, H-46); c.clip();
@@ -412,13 +438,10 @@ function dibujarG2() {
       if (!limites(d, t).ok && i + 1 < xs.length) c.fillRect(X(x), 14, X(xs[i+1]) - X(x) + 1, H-46); });
   }
   if (g === "contrapeso") { c.strokeStyle = "#1d2433"; c.lineWidth = 1; c.beginPath(); c.moveTo(X(0), Y(0)); c.lineTo(X(10), Y(0)); c.stroke(); }
-  for (const s of series) { linea(c, X, Y, s.xs, s.ys, s.col, 2.2);
+  for (const s of series) { linea(c, X, Y, s.xs, s.ys, s.col, 2.2, s.dash || []);
     if (g !== "contrapeso") { let im = 0; s.ys.forEach((v, i) => { if (v < s.ys[im]) im = i; }); c.fillStyle = s.col; c.beginPath(); c.arc(X(s.xs[im]), Y(s.ys[im]), 3.5, 0, 7); c.fill(); } }
   c.restore();
-  punto(c, X(xa), Y(ya), "#d64545");
-  $("g2_t").textContent = titulo;
-  $("g2_l").innerHTML = series.map(s => `<span><span class="chip" style="background:${s.col}"></span>${s.nombre}</span>`).join("") +
-    `<span><span class="chip" style="background:#d64545;border-radius:5px"></span>tu decisión</span>` + (g !== "contrapeso" ? " · puntos pequeños: mínimo de cada curva" : "");
+  pts.forEach(([x, y], k) => punto(c, X(x), Y(y), "#d64545", k ? 4.5 : 6));
 }
 
 // ============================================================== escena 3D
@@ -574,7 +597,7 @@ actualizar();
 </script>
 
 <style>
-#btnPantalla{position:fixed;top:8px;right:8px;z-index:9999;padding:6px 12px;border:1px solid #3b6fb6;border-radius:6px;
+#btnPantalla{position:fixed;bottom:12px;right:12px;z-index:9999;padding:6px 12px;border:1px solid #3b6fb6;border-radius:6px;
   background:#fff;color:#3b6fb6;font:600 14px system-ui,sans-serif;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.15)}
 #btnPantalla:hover{background:#3b6fb6;color:#fff}
 </style>
