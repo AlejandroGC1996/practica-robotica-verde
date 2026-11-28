@@ -82,6 +82,34 @@ ESCENARIOS = {
 }
 
 
+WEB_PUBLICA = "https://alejandrogc1996.github.io/practica-robotica-verde/"
+
+# Botón de pantalla completa: solo aparece si el navegador lo permite (en una pestaña propia sí; dentro de Colab, no)
+BOTON_PANTALLA = """
+<style>
+#btnPantalla{position:fixed;top:8px;right:8px;z-index:9999;padding:6px 12px;border:1px solid #3b6fb6;border-radius:6px;
+  background:#fff;color:#3b6fb6;font:600 14px system-ui,sans-serif;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+#btnPantalla:hover{background:#3b6fb6;color:#fff}
+</style>
+<button id="btnPantalla" hidden>⛶ Pantalla completa</button>
+<script>
+(function(){
+  var b = document.getElementById("btnPantalla"), d = document.documentElement;
+  if (!document.fullscreenEnabled || !d.requestFullscreen) return;
+  b.hidden = false;
+  b.onclick = function(){ document.fullscreenElement ? document.exitFullscreen() : d.requestFullscreen(); };
+  document.addEventListener("fullscreenchange", function(){
+    b.textContent = document.fullscreenElement ? "✕ Salir de pantalla completa" : "⛶ Pantalla completa";
+  });
+})();
+</script>
+"""
+
+
+def _con_boton(pagina_html):
+    return pagina_html.replace("</body>", BOTON_PANTALLA + "</body>", 1)
+
+
 def pagina(escenario: str) -> str:
     """HTML completo de un laboratorio ya configurado."""
     esc = dict(ESCENARIOS[escenario], id=escenario)
@@ -89,18 +117,20 @@ def pagina(escenario: str) -> str:
         base = f.read()
     inyeccion = "<script>window.ESCENARIO = " + json.dumps(esc, ensure_ascii=False) + ";</script>\n"
     marca = "<script>\n/* Escenario por defecto"
-    return base.replace(marca, inyeccion + marca, 1)
+    return _con_boton(base.replace(marca, inyeccion + marca, 1))
 
 
-def _mostrar(pagina_html, alto):
+def _mostrar(pagina_html, alto, clave):
     from IPython.display import HTML
     p = html.escape(pagina_html, quote=True).encode("ascii", "xmlcharrefreplace").decode("ascii")  # robusto ante codificaciones
-    return HTML(f'<iframe srcdoc="{p}" style="width:100%;height:{alto}px;border:0" allow="fullscreen"></iframe>')
+    enlace = (f'<p style="margin:4px 0 8px;font:600 15px system-ui,sans-serif"><a href="{WEB_PUBLICA}{clave}.html" '
+              f'target="_blank" rel="noopener">🔗 Abrir este laboratorio en una pestaña nueva (más espacio)</a></p>')
+    return HTML(enlace + f'<iframe srcdoc="{p}" style="width:100%;height:{alto}px;border:0" allow="fullscreen"></iframe>')
 
 
 def laboratorio(escenario="libre", alto=1250):
     """Muestra un laboratorio: 'lab1' ... 'lab5' o 'libre'."""
-    return _mostrar(pagina(escenario), alto)
+    return _mostrar(pagina(escenario), alto, escenario)
 
 
 def lab1_ritmo():
@@ -136,15 +166,15 @@ def pagina_celda(nombre):
     with open(os.path.join(WEB, f"{nombre}.html"), encoding="utf-8") as f:
         base = f.read()
     bloque = "<script>window.OPS = " + json.dumps(ops, ensure_ascii=False) + ";</script>\n<script>\n" + nucleo + "\n</script>"
-    return base.replace("<!--NUCLEO_CELDA-->", bloque, 1)
+    return _con_boton(base.replace("<!--NUCLEO_CELDA-->", bloque, 1))
 
 
 def lab6_celda(alto=1500):
-    return _mostrar(pagina_celda("celda"), alto)
+    return _mostrar(pagina_celda("celda"), alto, "lab6")
 
 
 def lab7_optimizacion(alto=1050):
-    return _mostrar(pagina_celda("optimizacion"), alto)
+    return _mostrar(pagina_celda("optimizacion"), alto, "lab7")
 
 
 PAGINAS = {"lab1": "Lab 1 · ¿Rápido o despacio?", "lab2": "Lab 2 · Aligerar y reductora", "lab3": "Lab 3 · Contrapeso",

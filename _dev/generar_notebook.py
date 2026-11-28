@@ -46,6 +46,10 @@ otros no.
 
 > 💾 **Antes de empezar: Archivo → Guardar una copia en Drive.** Si no, perderás tus notas al cerrar.
 
+> 🔗 **Más espacio:** cada laboratorio tiene un enlace para abrirlo en **una pestaña nueva**, sin Colab
+> (no hace falta ejecutar nada). Allí, el botón **⛶ Pantalla completa** (arriba a la derecha) oculta
+> todo lo demás; se sale con Esc. Todos los labs: [https://alejandrogc1996.github.io/practica-robotica-verde/](https://alejandrogc1996.github.io/practica-robotica-verde/)
+
 > Los modelos son **didácticos**. En los labs 1 y 5 el robot es un UR5e con el brazo extendido y solo el
 > hombro moviéndose (masas, centros de masa, límites y mallas 3D de Universal Robots, licencia BSD-3;
 > motor y reductora estimados). En los labs 2-4, un brazo genérico de prototipo para probar cambios de
@@ -91,6 +95,8 @@ En la escena 3D puedes girar la cámara arrastrando con el ratón.
 md(r"""
 ---
 ## Lab 1 · ¿Rápido o despacio?
+🔗 [Abrir en una pestaña nueva](https://alejandrogc1996.github.io/practica-robotica-verde/lab1.html)
+
 
 Un **UR5e** (un cobot real: masas y límites de Universal Robots) sube piezas de una cinta a una
 estantería. La línea entrega **una pieza cada 3 s**. Puede subirla deprisa y esperar, o moverse despacio.
@@ -107,6 +113,8 @@ code("apps.lab1_ritmo()")
 
 md(r"""
 ## Lab 2 · Aligerar el brazo y elegir la reductora
+🔗 [Abrir en una pestaña nueva](https://alejandrogc1996.github.io/practica-robotica-verde/lab2.html)
+
 
 Misma tarea y mismo ritmo. Solo cambias el **material del brazo** y la **reductora** (cuántas vueltas
 da el motor por cada vuelta del brazo).
@@ -120,6 +128,8 @@ code("apps.lab2_aligerar()")
 
 md(r"""
 ## Lab 3 · ¿Añadir peso para gastar menos?
+🔗 [Abrir en una pestaña nueva](https://alejandrogc1996.github.io/practica-robotica-verde/lab3.html)
+
 
 Un **contrapeso** compensa el peso del brazo, pero también hay que acelerarlo.
 
@@ -133,6 +143,8 @@ code("apps.lab3_contrapeso()")
 
 md(r"""
 ## Lab 4 · Un muelle que almacena energía
+🔗 [Abrir en una pestaña nueva](https://alejandrogc1996.github.io/practica-robotica-verde/lab4.html)
+
 
 El robot **pinta un panel** subiendo y bajando sin parar. El muelle está sintonizado para el ritmo
 nominal (pasadas de 0,8 s).
@@ -147,6 +159,8 @@ code("apps.lab4_muelle()")
 
 md(r"""
 ## Lab 5 · La energía de frenar
+🔗 [Abrir en una pestaña nueva](https://alejandrogc1996.github.io/practica-robotica-verde/lab5.html)
+
 
 Dos **UR5e** suben piezas sin parar. Cada frenada devuelve energía.
 
@@ -161,6 +175,8 @@ code("apps.lab5_frenado()")
 md(r"""
 ---
 ## Lab 6 · Programar la celda
+🔗 [Abrir en una pestaña nueva](https://alejandrogc1996.github.io/practica-robotica-verde/lab6.html)
+
 
 Ahora hay **10 operaciones y 3 robots**, cada uno con un diseño distinto:
 - **R0**, estándar;
@@ -182,6 +198,8 @@ code("apps.lab6_celda()")
 
 md(r"""
 ## Lab 7 · Optimizar… y lo que cuesta optimizar
+🔗 [Abrir en una pestaña nueva](https://alejandrogc1996.github.io/practica-robotica-verde/lab7.html)
+
 
 Un algoritmo busca el mejor plan por ti. Cada plan que prueba hay que **simularlo** con un gemelo
 digital que tarda segundos en un ordenador de 100 W.
@@ -213,6 +231,8 @@ md(r"""
 ## Reserva
 
 ### Laboratorio libre del brazo
+🔗 [Abrir en una pestaña nueva](https://alejandrogc1996.github.io/practica-robotica-verde/libre.html)
+
 Todos los controles a la vez: diseño (material, reductora, contrapeso, muelle, recuperación de
 frenado) y tarea. Útil para explorar, pero si cambias la tarea o el ritmo, los resultados ya no son
 comparables entre sí.
