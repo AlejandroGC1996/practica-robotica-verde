@@ -35,6 +35,9 @@
   .kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:10px; }
   .kpi { background:var(--bg); border-radius:8px; padding:8px; }
   .kpi b { display:block; font-size:20px; } .kpi small { color:var(--muted); }
+  .desg { display:block; font-size:12px; color:var(--muted); }
+  #tabla td.num, #tabla th.num { text-align:right; white-space:nowrap; } .dos .col_d { display:none; }
+  #tabla { display:block; overflow-x:auto; } #tabla td:first-child { min-width:150px; }
   .delta { font-size:12px; font-weight:600; } .mejor { color:var(--verde); } .peor { color:var(--rojo); }
   .graficas { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
   canvas.plot { width:100%; height:240px; }
@@ -57,7 +60,7 @@
   <div class="card">
     <div id="vista"><div class="estado" id="estado"></div><div class="aviso" id="aviso"></div><div class="etq">Vista lateral · arrastra para girar · rueda para acercar</div></div>
     <div class="kpis">
-      <div class="kpi"><small id="k_e_lbl">Energía por pieza</small><b id="k_e">–</b><span class="delta" id="d_e"></span></div>
+      <div class="kpi"><small id="k_e_lbl">Energía por pieza</small><b id="k_e">–</b><span class="delta" id="d_e"></span><span class="desg" id="k_desg"></span></div>
       <div class="kpi"><small>Energía por hora</small><b id="k_h">–</b></div>
       <div class="kpi"><small>Pico de potencia</small><b id="k_pico">–</b></div>
       <div class="kpi"><small id="k_t_lbl">Ciclo</small><b id="k_t">–</b></div>
@@ -79,7 +82,7 @@
     <div class="card"><h2 id="g2_t"></h2><canvas class="plot" id="g2"></canvas><div class="leyenda" id="g2_l"></div></div>
   </div>
   <div class="card full"><h2>Comparación</h2>
-    <table id="tabla"><thead><tr><th>Decisión</th><th id="th_e">Energía por pieza</th><th>vs. primera</th><th></th></tr></thead><tbody></tbody></table>
+    <table id="tabla"><thead><tr><th>Decisión</th><th class="num" id="th_e">Energía por pieza</th><th class="num">vs. primera</th><th class="num col_d">Moviéndose</th><th class="num col_d">Esperando</th><th class="num">Pico</th><th></th></tr></thead><tbody></tbody></table>
     <div class="ayuda" id="tabla_vacia">Pulsa las decisiones de arriba o guarda la tuya con 📌 para compararlas aquí.</div></div>
 </div>
 
@@ -124,19 +127,19 @@ function trapz(y, x) { let s = 0; for (let i = 1; i < x.length; i++) s += (x[i]-
 function simular(d, t, n = 300) {
   const A = (t.amp || AMPLITUD)*Math.PI/180/2, trozos = [], Prep = d.preposo;
   if (t.tipo === "vaiven") {
-    const T = 2*t.tmov, om = 2*Math.PI/T, z = {tt:[], th:[], P:[], Pc:[], car:[]};
+    const T = 2*t.tmov, om = 2*Math.PI/T, z = {tt:[], th:[], P:[], Pc:[], car:[], mov:true};
     for (let i = 0; i < 2*n; i++) { const x = T*i/(2*n-1), q = -A*Math.cos(om*x);
       z.tt.push(x); z.th.push(q); z.P.push(potencia(d, q, A*om*Math.sin(om*x), A*om*om*Math.cos(om*x), CARGA)); z.Pc.push(Prep); z.car.push(1); }
     trozos.push(z);
   } else {
     for (const [th0, th1, carga] of [[-A, A, CARGA], [A, -A, 0]]) {
-      const z = {tt:[], th:[], P:[], Pc:[], car:[]}, dd = th1-th0, T = t.tmov;
+      const z = {tt:[], th:[], P:[], Pc:[], car:[], mov:true}, dd = th1-th0, T = t.tmov;
       for (let i = 0; i < n; i++) { const x = T*i/(n-1), u = x/T;
         const q = th0 + dd*(10*u**3 - 15*u**4 + 6*u**5), w = dd/T*(30*u**2 - 60*u**3 + 30*u**4), a = dd/T**2*(60*u - 180*u**2 + 120*u**3);
         z.tt.push(x); z.th.push(q); z.P.push(potencia(d, q, w, a, carga)); z.Pc.push(Prep); z.car.push(carga > 0 ? 1 : 0); }
       trozos.push(z);
       if (t.tesp > 0) {
-        const m = Math.max(2, Math.floor(n/4)), e = {tt:[], th:[], P:[], Pc:[], car:[]};
+        const m = Math.max(2, Math.floor(n/4)), e = {tt:[], th:[], P:[], Pc:[], car:[], mov:false};
         for (let i = 0; i < m; i++) { e.tt.push(t.tesp*i/(m-1)); e.th.push(th1); e.car.push(th1 > 0 ? 2 : 3);
           if (t.modo === "motor") { e.P.push(potencia(d, th1, 0, 0, th1 > 0 ? carga : 0)); e.Pc.push(Prep); }
           else { e.P.push(0); e.Pc.push(t.modo === "freno" ? Prep : MOTOR.P_dormido); } }
@@ -144,8 +147,10 @@ function simular(d, t, n = 300) {
       }
     }
   }
-  let T0 = 0; const R = {t:[], th:[], P:[], Pc:[], car:[]};
-  for (const z of trozos) { for (let i = 0; i < z.tt.length; i++) { R.t.push(z.tt[i]+T0); R.th.push(z.th[i]); R.P.push(z.P[i]); R.Pc.push(z.Pc[i]); R.car.push(z.car[i]); } T0 += z.tt[z.tt.length-1]; }
+  let T0 = 0; const R = {t:[], th:[], P:[], Pc:[], car:[]}; R.Emov = 0; R.Eesp = 0; R.tmov = 0; R.tesp = 0;
+  for (const z of trozos) {
+    const Ez = trapz(z.P.map((p, i) => neta(d.reg, p) + z.Pc[i]), z.tt), dz = z.tt[z.tt.length-1];
+    if (z.mov) { R.Emov += Ez; R.tmov += dz; } else { R.Eesp += Ez; R.tesp += dz; } for (let i = 0; i < z.tt.length; i++) { R.t.push(z.tt[i]+T0); R.th.push(z.th[i]); R.P.push(z.P[i]); R.Pc.push(z.Pc[i]); R.car.push(z.car[i]); } T0 += z.tt[z.tt.length-1]; }
   R.Pn = R.P.map(p => neta(d.reg, p)); R.tot = R.Pn.map((p, i) => p + R.Pc[i]);
   R.Emotor = trapz(R.Pn, R.t); R.Ectrl = trapz(R.Pc, R.t); R.E = R.Emotor + R.Ectrl; R.periodo = T0;
   R.pico = Math.max(...R.tot);
@@ -162,7 +167,7 @@ function simularDos(d, t, desfase, bus) {
   if (bus) red = P1.map((p, i) => neta(d.reg, p + P2[i]) + Pc);
   else red = P1.map((p, i) => neta(d.reg, p) + neta(d.reg, P2[i]) + Pc);
   const E = trapz(red, tt);
-  return {t:tt, P1, P2, red, E, periodo:T, pico:Math.max(...red), R1};
+  return {t:tt, P1, P2, red, E, periodo:T, pico:Math.max(...red), R1, Emov:null, Eesp:null};
 }
 function muelleSintonizado(d, tmov) { const om = 2*Math.PI/(2*tmov); return (inercia(d) + CARGA*radio(d)**2 + motorDe(d).J_motor*d.N*d.N) * om*om; }
 const contrapesoEquilibrado = d => momento(d) / LC;
@@ -282,7 +287,7 @@ function nombreDec(dc) {   // añade el valor de los controles que la decisión 
 function fijarComparacion(nombre, refrescar = true) {
   const r = calcular(S);
   const i = guardados.findIndex(g => g.nombre === nombre);
-  const g = {nombre, S:{...S}, E:r.E, periodo:r.periodo, r};
+  const g = {nombre, S:{...S}, E:r.E, Emov:r.Emov, Eesp:r.Eesp, pico:r.pico, periodo:r.periodo, r};
   if (i >= 0) guardados[i] = g; else guardados.push(g);
   if (refrescar) actualizar(); else pintarTabla();
 }
@@ -296,6 +301,7 @@ function actualizar() {
   document.querySelectorAll("button.dec").forEach((b, i) => b.classList.toggle("on", i === decActiva));
   $("k_e_lbl").textContent = porPieza(); $("th_e").textContent = porPieza();
   $("k_e").textContent = fmtE(R.E);
+  $("k_desg").textContent = R.Emov == null ? "" : R.Eesp > 0.05 ? `moviéndose ${fmtE(R.Emov)} · esperando ${fmtE(R.Eesp)}` : "todo en movimiento";
   const ref = guardados.length ? guardados[0].E : null;
   if (ref) { const p = 100*(R.E/ref - 1); $("d_e").textContent = `${p >= 0 ? "+" : ""}${p.toFixed(0)} % vs. la referencia de la tabla`; $("d_e").className = "delta " + (p < -0.5 ? "mejor" : p > 0.5 ? "peor" : ""); }
   else $("d_e").textContent = "";
@@ -309,10 +315,13 @@ function actualizar() {
   escena.actualizar(); pintarTabla(); dibujarG1(); dibujarG2();
 }
 function pintarTabla() {
+  document.body.classList.toggle("dos", !!ESC.dosRobots);
   const tb = $("tabla").querySelector("tbody"); tb.innerHTML = ""; $("tabla_vacia").style.display = guardados.length ? "none" : "";
   guardados.forEach((g, i) => { const p = 100*(g.E/guardados[0].E - 1), tr = document.createElement("tr");
-    tr.innerHTML = `<td><span class="chip" style="background:${COLS[i % COLS.length]}"></span>${g.nombre}</td><td>${fmtE(g.E)}</td>
-      <td class="${p < -0.5 ? "mejor" : p > 0.5 ? "peor" : ""}">${i ? (p >= 0 ? "+" : "") + p.toFixed(0) + " %" : "referencia"}</td>
+    tr.innerHTML = `<td><span class="chip" style="background:${COLS[i % COLS.length]}"></span>${g.nombre}</td><td class="num">${fmtE(g.E)}</td>
+      <td class="num ${p < -0.5 ? "mejor" : p > 0.5 ? "peor" : ""}">${i ? (p >= 0 ? "+" : "") + p.toFixed(0) + " %" : "referencia"}</td>
+      <td class="num col_d">${g.Emov == null ? "–" : fmtE(g.Emov)}</td><td class="num col_d">${g.Emov == null ? "–" : fmtE(g.Eesp)}</td>
+      <td class="num">${g.pico.toFixed(0)} W</td>
       <td><button data-i="${i}" title="Ver esta">↺</button> <button data-x="${i}" title="Quitar">✕</button></td>`; tb.appendChild(tr); });
   tb.querySelectorAll("button[data-i]").forEach(b => b.onclick = () => { S = {...guardados[+b.dataset.i].S}; decActiva = null; escribir(); actualizar(); });
   tb.querySelectorAll("button[data-x]").forEach(b => b.onclick = () => { guardados.splice(+b.dataset.x, 1); actualizar(); });
