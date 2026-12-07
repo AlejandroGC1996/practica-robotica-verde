@@ -21,43 +21,61 @@ def code(t):
     celdas.append(nbf.v4.new_code_cell(t.strip()))
 
 
+def notas(lab, preguntas):
+    """Celda de texto para que el alumno escriba (doble clic) y pegue la tabla copiada con el botón Copiar."""
+    lineas = "\n".join(f"- **{p}**  \n  " for p in preguntas)
+    md(f"""
+### Tus notas · {lab}
+*Doble clic aquí para escribir. Pega debajo la tabla que copias con el botón **Copiar** del laboratorio.*
+
+- **Mi predicción:**  \n
+{lineas}
+
+**Mis resultados (pega aquí):**
+""")
+
+
+def enlace(clave):
+    return f"[Abrir en una pestaña nueva](https://alejandrogc1996.github.io/practica-robotica-verde/{clave}.html)"
+
+
 # =============================================================================
 md(r"""
 # Práctica de Robótica Verde
 **Curso experto en IA y Algoritmos Verdes · Cátedra de Algoritmos Verdes**
 
 ¿Dónde se gana y dónde se pierde energía en un sistema robótico? Lo vas a ver en **siete laboratorios
-interactivos**: primero con un brazo robótico (su diseño y su forma de moverse) y después con una
-celda de tres robots que hay que programar y optimizar.
+interactivos**, ordenados como en la teoría:
 
 | Lab | Pregunta | Dominio de la Robótica Verde |
 |---|---|---|
-| 1 | ¿Rápido o despacio? (UR5e) | Operación: comportamiento |
-| 2 | Aligerar el brazo y elegir la reductora | Operación: hardware |
-| 3 | ¿Añadir peso para gastar menos? | Operación: hardware |
-| 4 | Un muelle que almacena energía | Operación: hardware |
-| 5 | La energía de frenar (dos UR5e) | Operación: hardware y programación |
-| 6 | Programar la celda | Operación: programación de operaciones |
+| 1 | Aligerar el brazo y elegir la reductora | Operaciones · hardware |
+| 2 | ¿Añadir peso para gastar menos? | Operaciones · hardware |
+| 3 | Un muelle que almacena energía | Operaciones · hardware |
+| 4 | ¿Rápido o despacio? (UR5e) | Operaciones · comportamiento (escalado temporal) |
+| 5 | La energía de frenar (dos UR5e) | Operaciones · coordinación |
+| 6 | Programar la celda | Operaciones · programación de operaciones |
 | 7 | Optimizar… y lo que cuesta | Computación |
 
-**Cómo trabajar:** en cada lab, lee la pregunta, **apunta tu predicción**, prueba las decisiones
-que se proponen (o «Comparar todas») y anota lo que ves. Algunos resultados serán los que esperas y
-otros no.
+**Cómo trabajar:** en cada lab, lee la pregunta, **apunta tu predicción**, prueba lo que se propone y
+anota lo que ves en la celda **Tus notas** que hay debajo. El botón **Copiar** del laboratorio te lleva
+la tabla de resultados para pegarla allí: lo que haces dentro del laboratorio **no se guarda** al cerrar
+o recargar la página. Algunos resultados serán los que esperas y otros no.
 
-> 💾 **Antes de empezar: Archivo → Guardar una copia en Drive.** Si no, perderás tus notas al cerrar.
+> **Antes de empezar: Archivo → Guardar una copia en Drive.** Si no, perderás tus notas al cerrar.
 
-> 🔗 **Más espacio:** cada laboratorio tiene un enlace para abrirlo en **una pestaña nueva**, sin Colab
-> (no hace falta ejecutar nada). Allí, el botón **⛶ Pantalla completa** (arriba a la derecha) oculta
-> todo lo demás; se sale con Esc. Todos los labs: [https://alejandrogc1996.github.io/practica-robotica-verde/](https://alejandrogc1996.github.io/practica-robotica-verde/)
+> **Más espacio:** cada laboratorio tiene un enlace para abrirlo en **una pestaña nueva**, sin Colab
+> (no hace falta ejecutar nada). Allí, el botón **Pantalla completa** (abajo a la derecha) oculta todo
+> lo demás; se sale con Esc. Todos los labs: [https://alejandrogc1996.github.io/practica-robotica-verde/](https://alejandrogc1996.github.io/practica-robotica-verde/)
 
-> Los modelos son **didácticos**. En los labs 1 y 5 el robot es un UR5e con el brazo extendido y solo el
-> hombro moviéndose (masas, centros de masa, límites y mallas 3D de Universal Robots, licencia BSD-3;
-> motor y reductora estimados). En los labs 2-4, un brazo genérico de prototipo para probar cambios de
-> diseño que un robot comercial no permite.
+> Los modelos son **didácticos**. En los labs 1-3, un brazo genérico de prototipo para probar cambios
+> de diseño que un robot comercial no permite. En los labs 4 y 5 el robot es un UR5e con el brazo
+> extendido y solo el hombro moviéndose (masas, centros de masa, límites y mallas 3D de Universal Robots,
+> licencia BSD-3; motor y reductora estimados).
 """)
 
 code(r"""
-# ▶ Ejecuta esta celda una vez (descarga la última versión del código de la práctica)
+# Ejecuta esta celda una vez (descarga la última versión del código de la práctica)
 import os, sys, subprocess, importlib
 REPO = "https://github.com/AlejandroGC1996/practica-robotica-verde"
 CARPETA = "practica-robotica-verde"
@@ -94,125 +112,141 @@ En la escena 3D puedes girar la cámara arrastrando con el ratón.
 # =============================================================================
 md(r"""
 ---
-## Lab 1 · ¿Rápido o despacio?
-🔗 [Abrir en una pestaña nueva](https://alejandrogc1996.github.io/practica-robotica-verde/lab1.html)
+# 1 · Operaciones robóticas verdes: hardware
+Primero, un **prototipo** que se puede rediseñar: de qué está hecho, qué reductora lleva, si lleva
+contrapeso o muelle.
 
+## Lab 1 · Aligerar el brazo y elegir la reductora
+""" + enlace("lab1") + r"""
 
-Un **UR5e** (un cobot real: masas y límites de Universal Robots) sube piezas de una cinta a una
-estantería. La línea entrega **una pieza cada 3 s**. Puede subirla deprisa y esperar, o moverse despacio.
-Si intentas ir más rápido de lo que el UR5e puede, verás un aviso en rojo.
+Misma tarea y mismo ritmo. Solo cambias el **material del brazo** (acero 6 kg, aluminio 3 kg, fibra de
+carbono 1,6 kg) y la **reductora** N (cuántas vueltas da el motor por cada vuelta del brazo).
 
-1. ✏️ *Predicción:* ¿qué gastará menos, ir deprisa y esperar u ocupar toda la ventana?
-2. Pulsa **Comparar todas** con el controlador *eficiente (5 W)* y el motor sujetando en las esperas.
-3. Cambia a *controlador antiguo (40 W)* y *echa el freno y duerme el controlador*, y vuelve a pulsar
-   **Comparar todas**.
-
-**Para anotar:** ¿cuál es la mejor decisión en cada caso? ¿Por qué cambia?
+1. *Predicción:* ¿cuánto ahorra pasar de acero a fibra de carbono?
+2. **Comparar todas:** ¿cuánto ahorra la fibra de carbono con N = 100? ¿Y con N = 200?
+3. Busca con el control deslizante **la mejor N para cada material**.
+4. Compara **aluminio con su mejor N** frente a **fibra de carbono con N = 100**.
+5. Mira la columna **Pico**: ¿qué implica para el motor y la fuente?
 """)
-code("apps.lab1_ritmo()")
+code("apps.lab1_aligerar()")
+notas('Lab 1', ['¿Ahorra aligerar en proporción a la masa que se quita?', '¿Qué ahorra más: cambiar de material o elegir bien la reductora?'])
 
 md(r"""
-## Lab 2 · Aligerar el brazo y elegir la reductora
-🔗 [Abrir en una pestaña nueva](https://alejandrogc1996.github.io/practica-robotica-verde/lab2.html)
+## Lab 2 · ¿Añadir peso para gastar menos?
+""" + enlace("lab2") + r"""
 
+Un **contrapeso** al otro lado del eje compensa el peso del brazo, pero también hay que acelerarlo.
+Hay dos líneas: una **lenta** (esperas largas sujetando la pieza) y una **rápida**.
 
-Misma tarea y mismo ritmo. Solo cambias el **material del brazo** y la **reductora** (cuántas vueltas
-da el motor por cada vuelta del brazo).
-
-1. ✏️ *Predicción:* ¿cuánto ahorra pasar de acero a fibra de carbono?
-2. Pulsa **Comparar todas** y mira la gráfica de la derecha.
-
-**Para anotar:** ¿hay una reductora mejor que las demás? ¿Por qué con N = 200 casi da igual el material?
+1. *Predicción:* ¿añadir 3,75 kg ahorra o gasta?
+2. **Línea lenta:** sin contrapeso frente a contrapeso que equilibra el brazo.
+3. **Línea rápida:** la misma comparación.
+4. Mira **Moviéndose** y **Esperando**: ¿de dónde sale el ahorro o el gasto?
+5. En la gráfica: ¿qué contrapeso sería el mejor en cada línea?
 """)
-code("apps.lab2_aligerar()")
+code("apps.lab2_contrapeso()")
+notas('Lab 2', ['¿En qué línea compensa el contrapeso? ¿Por qué no en la otra?', '¿Se puede elegir el hardware sin saber cómo va a trabajar el robot?'])
 
 md(r"""
-## Lab 3 · ¿Añadir peso para gastar menos?
-🔗 [Abrir en una pestaña nueva](https://alejandrogc1996.github.io/practica-robotica-verde/lab3.html)
-
-
-Un **contrapeso** compensa el peso del brazo, pero también hay que acelerarlo.
-
-1. ✏️ *Predicción:* ¿añadir 3,75 kg ahorra o gasta?
-2. Con la línea **lenta**, pulsa **Comparar todas**. Luego cambia a la línea **rápida** y repite.
-
-**Para anotar:** ¿en qué línea compensa? Mira en la gráfica las dos curvas: ¿qué contrapeso sería el
-mejor en cada una?
-""")
-code("apps.lab3_contrapeso()")
-
-md(r"""
-## Lab 4 · Un muelle que almacena energía
-🔗 [Abrir en una pestaña nueva](https://alejandrogc1996.github.io/practica-robotica-verde/lab4.html)
-
+## Lab 3 · Un muelle que almacena energía
+""" + enlace("lab3") + r"""
 
 El robot **pinta un panel** subiendo y bajando sin parar. El muelle está sintonizado para el ritmo
 nominal (pasadas de 0,8 s).
 
-1. ✏️ *Predicción:* si la planta baja el ritmo «para ahorrar energía», ¿ahorra?
-2. Pulsa **Comparar todas**. Luego mueve tú el ritmo con y sin muelle.
-
-**Para anotar:** ¿a partir de qué ritmo el muelle deja de compensar? ¿Qué debería saber quien programa
-la planta sobre el hardware de sus robots?
+1. *Predicción:* si la planta baja el ritmo «para ahorrar energía», ¿ahorra?
+2. **Ritmo nominal:** con y sin muelle.
+3. **La planta baja el ritmo** (pasadas de 1,6 s): con y sin muelle.
+4. Mueve el ritmo y busca **dónde se cruzan las dos curvas**. Prueba también más rápido que el nominal.
 """)
-code("apps.lab4_muelle()")
-
-md(r"""
-## Lab 5 · La energía de frenar
-🔗 [Abrir en una pestaña nueva](https://alejandrogc1996.github.io/practica-robotica-verde/lab5.html)
-
-
-Dos **UR5e** suben piezas sin parar. Cada frenada devuelve energía.
-
-1. ✏️ *Predicción:* ¿se puede ahorrar sin comprar nada?
-2. Pulsa **Comparar todas**. Después, con el **bus común**, mueve el desfase.
-
-**Para anotar:** ¿qué desfase es el mejor? ¿Qué tendría que tener en cuenta el programador de la celda?
-""")
-code("apps.lab5_frenado()")
+code("apps.lab3_muelle()")
+notas('Lab 3', ['¿A partir de qué ritmo el muelle deja de compensar?', '¿Qué debería saber quien programa la planta sobre el hardware de sus robots?'])
 
 # =============================================================================
 md(r"""
 ---
-## Lab 6 · Programar la celda
-🔗 [Abrir en una pestaña nueva](https://alejandrogc1996.github.io/practica-robotica-verde/lab6.html)
+# 2 · Operaciones robóticas verdes: comportamiento y coordinación
+Ahora un **robot comercial**, un UR5e: no se puede rediseñar, pero sí cambiar cómo se mueve y cuándo.
 
+## Lab 4 · ¿Rápido o despacio?
+""" + enlace("lab4") + r"""
+
+El UR5e sube piezas de una cinta a una estantería. La línea entrega **una pieza cada 3 s**: lo que no
+tarda en moverse, lo pasa esperando. Si intentas ir más rápido de lo que el UR5e puede, verás un aviso
+en rojo.
+
+1. *Predicción:* ¿qué gastará menos, ir deprisa y esperar u ocupar toda la ventana?
+2. Con el controlador de 5 W y el motor sujetando, guarda movimientos de **0,45 / 0,6 / 0,8 / 1,0 /
+   1,5 s** con «Guardar para comparar».
+3. Compara las columnas **Moviéndose** y **Esperando**. En la gráfica, elige «Las dos».
+4. **Si no hubiera cinta que marcara el ritmo:** ¿qué duración gasta menos solo moviéndose?
+5. Cambia la **forma de esperar** (freno, dormir) y repite.
+6. **Controlador antiguo (40 W):** ¿sigue siendo mejor la misma estrategia?
+""")
+code("apps.lab4_ritmo()")
+notas('Lab 4', ['¿Por qué sube tanto la energía al ir muy deprisa: por el movimiento o por la espera?', '¿Cuál es la mejor estrategia en cada caso y por qué cambia?'])
+
+md(r"""
+## Lab 5 · La energía de frenar
+""" + enlace("lab5") + r"""
+
+Dos **UR5e** suben piezas sin parar. Cada frenada devuelve energía, que se pierde salvo que se recupere
+con un equipo regenerativo o que los dos robots compartan un **bus común**.
+
+1. *Predicción:* ¿se puede ahorrar sin comprar nada?
+2. **Comparar todas.**
+3. Con el bus común, **mueve el desfase**: ¿dónde está el mínimo?
+4. Mira el **pico de potencia** en cada caso.
+5. Extra: bus común con desfase y además recuperando el 70 %.
+""")
+code("apps.lab5_frenado()")
+notas('Lab 5', ['¿Se puede ahorrar sin comprar nada?', '¿Qué tendría que tener en cuenta quien programa la celda?'])
+
+# =============================================================================
+md(r"""
+---
+# 3 · Operaciones robóticas verdes: programación de operaciones
+
+## Lab 6 · Programar la celda
+""" + enlace("lab6") + r"""
 
 Ahora hay **10 operaciones y 3 robots**, cada uno con un diseño distinto:
 - **R0**, estándar;
-- **R1**, con contrapeso: bueno despacio;
-- **R2**, con muelle: muy eficiente a velocidad nominal.
+- **R1**, con contrapeso (lab 2): bueno despacio;
+- **R2**, con muelle (lab 3): muy eficiente a velocidad nominal.
 
 Algunas operaciones dependen de otras y las zonas 1 y 2 solo admiten una operación a la vez. Todo debe
 acabar **antes de 28 minutos**.
 
 1. Mira el **plan base**: ¿cumple el plazo? ¿Cuánto gasta?
-2. ✏️ Prueba **Robot más eficiente**: cada operación va al robot y la velocidad que menos gastan.
-   ¿Qué pasa? ¿Por qué?
-3. ✏️ **Reto (ranking de la clase):** consigue **la menor energía cumpliendo el plazo**. Usa el orden
-   (▲▼), el robot y la velocidad de cada operación. Guarda tus mejores planes con 📌.
-
-**Para anotar:** tu mejor energía, y qué decisiones te han ayudado más.
+2. **Todo rápido / Todo lento:** ¿qué pasa con la energía y con el plazo?
+3. **Robot más eficiente:** cada operación va al robot y la velocidad que menos gastan. ¿Qué pasa? ¿Por qué?
+4. **Reto (ranking de la clase):** consigue **la menor energía cumpliendo el plazo**. Usa el orden,
+   el robot y la velocidad de cada operación. Guarda tus mejores planes.
 """)
 code("apps.lab6_celda()")
+notas('Lab 6', ['Mi mejor energía cumpliendo el plazo:', '¿Qué decisiones me han ayudado más?', '¿Por qué falla «cada operación a su robot más eficiente»?'])
 
+# =============================================================================
 md(r"""
-## Lab 7 · Optimizar… y lo que cuesta optimizar
-🔗 [Abrir en una pestaña nueva](https://alejandrogc1996.github.io/practica-robotica-verde/lab7.html)
+---
+# 4 · Computación robótica verde
 
+## Lab 7 · Optimizar… y lo que cuesta optimizar
+""" + enlace("lab7") + r"""
 
 Un algoritmo busca el mejor plan por ti. Cada plan que prueba hay que **simularlo** con un gemelo
 digital que tarda segundos en un ordenador de 100 W.
 
 1. Con el plan usado **1 vez**, pulsa **Optimizar**. ¿Dónde está el punto óptimo para parar?
-2. ✏️ Sube «El plan se usará» a 10, 100 y 1000 veces. ¿Qué le pasa a ese punto?
-3. ✏️ Activa **Evolución diferencial + subrogado** y vuelve a optimizar. ¿Llega antes a buenos planes?
+2. Sube «El plan se usará» a 10, 100 y 1000 veces. ¿Qué le pasa a ese punto?
+3. Activa **Evolución diferencial + subrogado** y vuelve a optimizar. ¿Llega antes a buenos planes?
    Prueba distintas fracciones simuladas (10 %, 30 %, 100 %).
-4. Cambia la semilla: ¿se mantienen las conclusiones?
-
-**Para anotar:** ¿cuándo **no** compensa optimizar? ¿Qué aporta el subrogado?
+4. Cambia **cuánto tarda cada simulación** (un ordenador más o menos eficiente): ¿se mueve el punto de parada?
+5. Cambia la semilla: ¿se mantienen las conclusiones?
 """)
 code("apps.lab7_optimizacion()")
+notas('Lab 7', ['¿Cuándo no compensa optimizar?', '¿Qué aporta el subrogado?'])
 
 md(r"""
 ---
@@ -224,6 +258,7 @@ md(r"""
 4. **Efecto rebote:** si un robot nuevo ahorra un 20 % por pieza y la empresa decide fabricar un 30 %
    más, ¿consume más o menos que antes? ¿Es eso malo?
 """)
+notas("Cierre", ["¿Qué resultado no esperaba?", "¿Diseño y programación por separado?", "¿Cuándo no compensa optimizar?", "Efecto rebote:"])
 
 # =============================================================================
 md(r"""
@@ -231,7 +266,7 @@ md(r"""
 ## Reserva
 
 ### Laboratorio libre del brazo
-🔗 [Abrir en una pestaña nueva](https://alejandrogc1996.github.io/practica-robotica-verde/libre.html)
+[Abrir en una pestaña nueva](https://alejandrogc1996.github.io/practica-robotica-verde/libre.html)
 
 Todos los controles a la vez: diseño (material, reductora, contrapeso, muelle, recuperación de
 frenado) y tarea. Útil para explorar, pero si cambias la tarea o el ritmo, los resultados ya no son
@@ -252,7 +287,7 @@ import matplotlib.pyplot as plt
 celda = Celda()
 
 def mi_heuristica(celda):
-    # ✏️ Escribe aquí tus reglas: plan.secuencia, plan.robots[op], plan.escalado[op]
+    # Escribe aquí tus reglas: plan.secuencia, plan.robots[op], plan.escalado[op]
     plan = celda.plan_base()
     for op in celda.ids:
         plan.escalado[op] = 0.9

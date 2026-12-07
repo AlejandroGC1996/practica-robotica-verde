@@ -75,19 +75,19 @@
     <div class="fila" id="decisiones" style="margin-bottom:12px"></div>
     <h2>Tus decisiones</h2>
     <div id="controles"></div>
-    <div class="fila"><button class="prim" id="b_pin">📌 Guardar para comparar</button><button id="b_reset">Restablecer</button></div>
+    <div class="fila"><button class="prim" id="b_pin">Guardar para comparar</button><button id="b_reset">Restablecer</button></div>
   </div>
 
   <div class="graficas full">
     <div class="card"><h2 id="g1_t">Potencia que toma de la red durante un ciclo</h2><canvas class="plot" id="g1"></canvas><div class="leyenda" id="g1_l"></div></div>
     <div class="card"><h2 id="g2_t"></h2><div class="fila vista" id="g2_vista">Mostrar: <button class="dec on" data-v="total">Total</button><button class="dec" data-v="mov">Solo moviéndose</button><button class="dec" data-v="ambas">Las dos</button></div><canvas class="plot" id="g2"></canvas><div class="leyenda" id="g2_l"></div></div>
   </div>
-  <div class="card full"><h2>Comparación</h2>
+  <div class="card full"><h2>Comparación <button class="copiar" id="b_copiar">Copiar tabla para mis notas</button></h2>
     <table id="tabla"><thead><tr><th>Decisión</th><th class="num" id="th_e">Energía por pieza</th><th class="num">vs. primera</th><th class="num col_d">Moviéndose</th><th class="num col_d">Esperando</th><th class="num">Pico</th><th></th></tr></thead><tbody></tbody></table>
-    <div class="ayuda" id="tabla_vacia">Pulsa las decisiones de arriba o guarda la tuya con 📌 para compararlas aquí.</div></div>
+    <div class="ayuda" id="tabla_vacia">Pulsa las decisiones de arriba o guarda la tuya con «Guardar para comparar» para verlas aquí.</div></div>
 </div>
 
-<script>window.ESCENARIO = {"titulo": "Lab 1 · ¿Rápido o despacio?", "intro": "Un <b>UR5e</b> sube piezas de 2 kg de una cinta a una estantería. La línea entrega <b>una pieza cada 3 segundos</b>. El robot puede subirla deprisa y esperar, o moverse despacio y aprovechar toda la ventana. También decides qué hace mientras espera.", "pregunta": "¿Moverse lo más despacio posible es siempre lo que menos gasta? ¿Depende del controlador?", "tipo": "pick_place", "robot": "ur5e", "amplitud": 60, "ventana": 3.0, "tmovMin": 0.45, "inicial": {"tmov": 1.0, "modo": "motor", "preposo": 5}, "controles": ["tmov", "modo", "preposo"], "grafica": "ritmo", "decisiones": [{"nombre": "Rápido y esperar (0,7 s)", "valores": {"tmov": 0.7}}, {"nombre": "Intermedio (1,0 s)", "valores": {"tmov": 1.0}}, {"nombre": "Toda la ventana (1,5 s)", "valores": {"tmov": 1.5}}], "id": "lab1"};</script>
+<script>window.ESCENARIO = {"titulo": "Lab 1 · Aligerar el brazo y elegir la reductora", "intro": "Misma tarea y mismo ritmo. Solo cambias <b>de qué está hecho el brazo</b> y <b>la reductora</b> entre el motor y el brazo.", "pregunta": "Un brazo más ligero gasta menos… ¿siempre lo mismo? ¿Hay una reductora mejor que las demás?", "tipo": "pick_place", "inicial": {"tmov": 0.8, "tesp": 0.4, "material": "aluminio", "N": 100}, "controles": ["material", "N"], "grafica": "material_N", "decisiones": [{"nombre": "Acero, N=100", "valores": {"material": "acero", "N": 100}}, {"nombre": "Aluminio, N=100", "valores": {"material": "aluminio", "N": 100}}, {"nombre": "Fibra de carbono, N=100", "valores": {"material": "fibra_carbono", "N": 100}}, {"nombre": "Aluminio, N=50", "valores": {"material": "aluminio", "N": 50}}, {"nombre": "Acero, N=200", "valores": {"material": "acero", "N": 200}}, {"nombre": "Fibra de carbono, N=200", "valores": {"material": "fibra_carbono", "N": 200}}], "id": "lab1"};</script>
 <script>
 /* Escenario por defecto (laboratorio libre). El notebook inyecta window.ESCENARIO antes de este script. */
 window.ESCENARIO = window.ESCENARIO || {
@@ -269,6 +269,8 @@ function textoFijo() {
   return f.join(" · ");
 }
 document.querySelectorAll("#g2_vista button").forEach(b => b.onclick = () => { VISTA = b.dataset.v; dibujarG2(); });
+$("b_copiar").onclick = e => { if (!guardados.length) { alert("La tabla está vacía: guarda primero alguna decisión o pulsa Comparar todas."); return; }
+  copiarTexto("**" + ESC.titulo + "**\n\n" + tablaMarkdown($("tabla")), e.currentTarget); };
 function construirDecisiones() {
   const cont = $("decisiones"); cont.innerHTML = "";
   if (!ESC.decisiones || !ESC.decisiones.length) { $("h_dec").style.display = cont.style.display = "none"; return; }
@@ -601,7 +603,7 @@ actualizar();
   background:#fff;color:#3b6fb6;font:600 14px system-ui,sans-serif;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.15)}
 #btnPantalla:hover{background:#3b6fb6;color:#fff}
 </style>
-<button id="btnPantalla" hidden>⛶ Pantalla completa</button>
+<button id="btnPantalla" hidden>Pantalla completa</button>
 <script>
 (function(){
   var b = document.getElementById("btnPantalla"), d = document.documentElement;
@@ -609,9 +611,37 @@ actualizar();
   b.hidden = false;
   b.onclick = function(){ document.fullscreenElement ? document.exitFullscreen() : d.requestFullscreen(); };
   document.addEventListener("fullscreenchange", function(){
-    b.textContent = document.fullscreenElement ? "✕ Salir de pantalla completa" : "⛶ Pantalla completa";
+    b.textContent = document.fullscreenElement ? "Salir de pantalla completa" : "Pantalla completa";
   });
 })();
+</script>
+
+<style>
+.copiar{font-size:13px;padding:3px 10px;margin-left:8px;vertical-align:middle}
+#cajaCopia{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;z-index:10000}
+#cajaCopia div{background:#fff;border-radius:8px;padding:14px;width:min(640px,92vw);font:14px system-ui,sans-serif}
+#cajaCopia textarea{width:100%;height:220px;font:12px monospace;margin:8px 0}
+</style>
+<div id="cajaCopia"><div>No se ha podido copiar automáticamente. Selecciona el texto (Ctrl+A) y cópialo (Ctrl+C):
+<textarea readonly></textarea><button onclick="document.getElementById('cajaCopia').style.display='none'">Cerrar</button></div></div>
+<script>
+// Copiar resultados para pegarlos en una celda de texto del cuaderno (tabla en formato Markdown)
+window.tablaMarkdown = function (tabla) {
+  const visible = el => el && getComputedStyle(el).display !== "none";
+  const ths = [...tabla.querySelectorAll("thead th")];
+  const cols = ths.map((th, i) => i).filter(i => visible(ths[i]) && ths[i].textContent.trim());
+  const limpia = t => t.replace(/[↺✕▲▼]/g, "").replace(/\s+/g, " ").replace(/\|/g, "/").trim();
+  const filas = [...tabla.querySelectorAll("tbody tr")].map(tr => { const tds = [...tr.children];
+    return "| " + cols.map(i => limpia(tds[i] ? tds[i].textContent : "")).join(" | ") + " |"; });
+  return ["| " + cols.map(i => limpia(ths[i].textContent)).join(" | ") + " |", "|" + cols.map(() => "---").join("|") + "|", ...filas].join("\n");
+};
+window.copiarTexto = function (texto, boton) {
+  const ok = () => { if (!boton) return; const t = boton.textContent; boton.textContent = "Copiado: pégalo en tus notas"; setTimeout(() => boton.textContent = t, 2500); };
+  const aMano = () => { const c = document.getElementById("cajaCopia"); c.querySelector("textarea").value = texto; c.style.display = "flex"; c.querySelector("textarea").select(); };
+  const viejo = () => { const ta = document.createElement("textarea"); ta.value = texto; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select(); let r = false; try { r = document.execCommand("copy"); } catch (e) {} ta.remove(); r ? ok() : aMano(); };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(texto).then(ok, viejo); else viejo();
+};
 </script>
 </body>
 </html>

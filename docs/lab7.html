@@ -170,7 +170,7 @@ window.CELDA = (() => {
     <div class="ctl" id="c_part"><label>Subrogado: fracción que se simula <span id="v_part"></span></label><input type="range" id="part" min="0.1" max="1" step="0.1" value="0.3"></div>
     <div class="ctl"><label>Semilla <span id="v_sem"></span></label><div style="display:flex;gap:6px"><button id="b_sem">Otra semilla 🎲</button></div>
       <div class="ayuda">Los algoritmos tienen azar: repite con otra semilla para ver si la conclusión se mantiene.</div></div>
-    <button class="prim" id="b_run" style="width:100%">▶ Optimizar</button>
+    <button class="prim" id="b_run" style="width:100%">Optimizar</button>
     <div class="ayuda" id="estado" style="margin-top:6px"></div>
   </div>
   <div class="graficas">
@@ -178,7 +178,7 @@ window.CELDA = (() => {
     <div class="card"><h2>Balance: operar el plan N veces + calcularlo</h2><canvas id="g_bal"></canvas>
       <div class="leyenda" id="l_bal"></div></div>
   </div>
-  <div class="card full"><h2>Resumen</h2><table><thead><tr><th>Método</th><th>Simulaciones</th><th>Energía del mejor plan</th><th>Energía de cálculo</th><th>Parar en</th><th>Total en ese punto</th></tr></thead><tbody id="resumen"></tbody></table></div>
+  <div class="card full"><h2>Resumen <button class="copiar" id="b_copiar">Copiar para mis notas</button></h2><table id="t_resumen"><thead><tr><th>Método</th><th>Simulaciones</th><th>Energía del mejor plan</th><th>Energía de cálculo</th><th>Parar en</th><th>Total en ese punto</th></tr></thead><tbody id="resumen"></tbody></table></div>
 </div>
 <script>
 const C = window.CELDA, $ = id => document.getElementById(id);
@@ -238,6 +238,8 @@ function dibujar() {
 }
 for (const id of ["pres", "part", "seg", "m_al", "m_de", "m_sm"]) $(id).addEventListener("input", etiquetas);
 $("rep").addEventListener("input", dibujar);
+$("b_copiar").onclick = e => { if (!$("resumen").children.length) { alert("Pulsa primero Optimizar."); return; }
+  copiarTexto("**Lab 7 · Optimizar**\n\n" + $("l_bal").textContent.replace(/.*·\s*el plan/, "El plan") + ".\n\n" + tablaMarkdown($("t_resumen")), e.currentTarget); };
 $("b_run").onclick = optimizar; $("b_sem").onclick = () => { semilla++; optimizar(); };
 window.addEventListener("resize", dibujar);
 etiquetas(); optimizar();
@@ -248,7 +250,7 @@ etiquetas(); optimizar();
   background:#fff;color:#3b6fb6;font:600 14px system-ui,sans-serif;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.15)}
 #btnPantalla:hover{background:#3b6fb6;color:#fff}
 </style>
-<button id="btnPantalla" hidden>⛶ Pantalla completa</button>
+<button id="btnPantalla" hidden>Pantalla completa</button>
 <script>
 (function(){
   var b = document.getElementById("btnPantalla"), d = document.documentElement;
@@ -256,9 +258,37 @@ etiquetas(); optimizar();
   b.hidden = false;
   b.onclick = function(){ document.fullscreenElement ? document.exitFullscreen() : d.requestFullscreen(); };
   document.addEventListener("fullscreenchange", function(){
-    b.textContent = document.fullscreenElement ? "✕ Salir de pantalla completa" : "⛶ Pantalla completa";
+    b.textContent = document.fullscreenElement ? "Salir de pantalla completa" : "Pantalla completa";
   });
 })();
+</script>
+
+<style>
+.copiar{font-size:13px;padding:3px 10px;margin-left:8px;vertical-align:middle}
+#cajaCopia{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;z-index:10000}
+#cajaCopia div{background:#fff;border-radius:8px;padding:14px;width:min(640px,92vw);font:14px system-ui,sans-serif}
+#cajaCopia textarea{width:100%;height:220px;font:12px monospace;margin:8px 0}
+</style>
+<div id="cajaCopia"><div>No se ha podido copiar automáticamente. Selecciona el texto (Ctrl+A) y cópialo (Ctrl+C):
+<textarea readonly></textarea><button onclick="document.getElementById('cajaCopia').style.display='none'">Cerrar</button></div></div>
+<script>
+// Copiar resultados para pegarlos en una celda de texto del cuaderno (tabla en formato Markdown)
+window.tablaMarkdown = function (tabla) {
+  const visible = el => el && getComputedStyle(el).display !== "none";
+  const ths = [...tabla.querySelectorAll("thead th")];
+  const cols = ths.map((th, i) => i).filter(i => visible(ths[i]) && ths[i].textContent.trim());
+  const limpia = t => t.replace(/[↺✕▲▼]/g, "").replace(/\s+/g, " ").replace(/\|/g, "/").trim();
+  const filas = [...tabla.querySelectorAll("tbody tr")].map(tr => { const tds = [...tr.children];
+    return "| " + cols.map(i => limpia(tds[i] ? tds[i].textContent : "")).join(" | ") + " |"; });
+  return ["| " + cols.map(i => limpia(ths[i].textContent)).join(" | ") + " |", "|" + cols.map(() => "---").join("|") + "|", ...filas].join("\n");
+};
+window.copiarTexto = function (texto, boton) {
+  const ok = () => { if (!boton) return; const t = boton.textContent; boton.textContent = "Copiado: pégalo en tus notas"; setTimeout(() => boton.textContent = t, 2500); };
+  const aMano = () => { const c = document.getElementById("cajaCopia"); c.querySelector("textarea").value = texto; c.style.display = "flex"; c.querySelector("textarea").select(); };
+  const viejo = () => { const ta = document.createElement("textarea"); ta.value = texto; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select(); let r = false; try { r = document.execCommand("copy"); } catch (e) {} ta.remove(); r ? ok() : aMano(); };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(texto).then(ok, viejo); else viejo();
+};
 </script>
 </body>
 </html>

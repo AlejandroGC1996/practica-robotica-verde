@@ -75,16 +75,16 @@
     <div class="fila" id="decisiones" style="margin-bottom:12px"></div>
     <h2>Tus decisiones</h2>
     <div id="controles"></div>
-    <div class="fila"><button class="prim" id="b_pin">📌 Guardar para comparar</button><button id="b_reset">Restablecer</button></div>
+    <div class="fila"><button class="prim" id="b_pin">Guardar para comparar</button><button id="b_reset">Restablecer</button></div>
   </div>
 
   <div class="graficas full">
     <div class="card"><h2 id="g1_t">Potencia que toma de la red durante un ciclo</h2><canvas class="plot" id="g1"></canvas><div class="leyenda" id="g1_l"></div></div>
     <div class="card"><h2 id="g2_t"></h2><div class="fila vista" id="g2_vista">Mostrar: <button class="dec on" data-v="total">Total</button><button class="dec" data-v="mov">Solo moviéndose</button><button class="dec" data-v="ambas">Las dos</button></div><canvas class="plot" id="g2"></canvas><div class="leyenda" id="g2_l"></div></div>
   </div>
-  <div class="card full"><h2>Comparación</h2>
+  <div class="card full"><h2>Comparación <button class="copiar" id="b_copiar">Copiar tabla para mis notas</button></h2>
     <table id="tabla"><thead><tr><th>Decisión</th><th class="num" id="th_e">Energía por pieza</th><th class="num">vs. primera</th><th class="num col_d">Moviéndose</th><th class="num col_d">Esperando</th><th class="num">Pico</th><th></th></tr></thead><tbody></tbody></table>
-    <div class="ayuda" id="tabla_vacia">Pulsa las decisiones de arriba o guarda la tuya con 📌 para compararlas aquí.</div></div>
+    <div class="ayuda" id="tabla_vacia">Pulsa las decisiones de arriba o guarda la tuya con «Guardar para comparar» para verlas aquí.</div></div>
 </div>
 
 <script>
@@ -268,6 +268,8 @@ function textoFijo() {
   return f.join(" · ");
 }
 document.querySelectorAll("#g2_vista button").forEach(b => b.onclick = () => { VISTA = b.dataset.v; dibujarG2(); });
+$("b_copiar").onclick = e => { if (!guardados.length) { alert("La tabla está vacía: guarda primero alguna decisión o pulsa Comparar todas."); return; }
+  copiarTexto("**" + ESC.titulo + "**\n\n" + tablaMarkdown($("tabla")), e.currentTarget); };
 function construirDecisiones() {
   const cont = $("decisiones"); cont.innerHTML = "";
   if (!ESC.decisiones || !ESC.decisiones.length) { $("h_dec").style.display = cont.style.display = "none"; return; }

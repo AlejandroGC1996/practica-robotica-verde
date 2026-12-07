@@ -54,7 +54,7 @@
       <div class="kpi"><small>Operaciones por robot</small><b id="k_rob" style="font-size:16px">–</b></div>
       <div class="kpi"><small>Mejor que el azar</small><b id="k_pct">–</b><span class="ayuda">de 2000 planes aleatorios</span></div>
     </div>
-    <div class="fila"><button class="prim" id="b_pin">📌 Guardar mi plan</button><span class="ayuda" id="guardados"></span></div>
+    <div class="fila"><button class="prim" id="b_pin">Guardar mi plan</button><button class="copiar" id="b_copiar">Copiar para mis notas</button><span class="ayuda" id="guardados"></span></div>
   </div>
 
   <div class="card">
@@ -193,6 +193,15 @@ $("p_mejor_robot").onclick = () => { // regla «evidente»: cada operación al r
     const e = C.factor(r, s); if (!best || e < best.e) best = {r, s, e}; }); p.rob[i] = best.r; p.s[i] = +best.s.toFixed(2); }
   plan = p; recalcular(); };
 let semilla = 1; $("p_azar").onclick = () => { plan = C.planAleatorio(C.rng(semilla++)); recalcular(); };
+$("b_copiar").onclick = e => {
+  const fmt = (x, d) => x.toFixed(d).replace(".", ",");
+  let t = "**Lab 6 · Programar la celda**\n\n";
+  if (guardados.length) t += "Planes guardados:\n\n| Plan | Energía (Wh) | Tiempo (min) | Cumple el plazo |\n|---|---|---|---|\n" +
+    guardados.map((g, i) => `| ${i+1} | ${fmt(g.energia, 0)} | ${fmt(g.makespan, 1)} | ${g.cumple ? "sí" : "no"} |`).join("\n") + "\n\n";
+  t += `Plan actual: ${fmt(res.energia, 0)} Wh, ${fmt(res.makespan, 1)} min, ${res.cumple ? "cumple" : "no cumple"} el plazo.\n\n` +
+    "| Orden | Op. | Robot | Velocidad s |\n|---|---|---|---|\n" +
+    plan.sec.map((op, k) => `| ${k+1} | ${op} | R${plan.rob[op]} | ${fmt(plan.s[op], 2)} |`).join("\n");
+  copiarTexto(t, e.currentTarget); };
 $("b_pin").onclick = () => { guardados.push({energia:res.energia, makespan:res.makespan, cumple:res.cumple});
   $("guardados").textContent = guardados.map((g, i) => `${i+1}: ${g.energia.toFixed(0)} Wh, ${g.makespan.toFixed(1)} min ${g.cumple ? "✔" : "✘"}`).join(" · "); recalcular(false); };
 window.addEventListener("resize", () => recalcular(false));
