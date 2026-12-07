@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lab 7 · Optimizar y lo que cuesta</title>
+<title>Caso 7 · Optimizar y lo que cuesta</title>
 <style>
   :root { --bg:#f6f7f9; --panel:#fff; --ink:#1d2433; --muted:#667085; --line:#e4e7ec; --azul:#3b6fb6; --verde:#3f9a5b; --rojo:#d64545; }
   * { box-sizing:border-box; }
@@ -151,8 +151,8 @@ window.CELDA = (() => {
 </script>
 <div class="app">
   <div class="card full">
-    <h1>Lab 7 · Optimizar… y lo que cuesta optimizar</h1>
-    <p style="margin:0">Un algoritmo busca por ti el mejor plan de la celda del lab 6. Pero cada plan que prueba hay que <b>simularlo</b>, y suponemos que el simulador
+    <h1>Caso 7 · Optimizar… y lo que cuesta optimizar</h1>
+    <p style="margin:0">Un algoritmo busca por ti el mejor plan de la celda del caso 6. Pero cada plan que prueba hay que <b>simularlo</b>, y suponemos que el simulador
       (un gemelo digital detallado) tarda <b>varios segundos</b> en un ordenador de <b>100 W</b>. Buscar mejor también gasta energía.</p>
     <div class="pregunta">🤔 ¿Cuándo deja de compensar seguir optimizando? ¿Cambia la respuesta si el plan se va a usar muchas veces? ¿Y si usamos un modelo subrogado?</div>
   </div>
@@ -239,7 +239,7 @@ function dibujar() {
 for (const id of ["pres", "part", "seg", "m_al", "m_de", "m_sm"]) $(id).addEventListener("input", etiquetas);
 $("rep").addEventListener("input", dibujar);
 $("b_copiar").onclick = e => { if (!$("resumen").children.length) { alert("Pulsa primero Optimizar."); return; }
-  copiarTexto("**Lab 7 · Optimizar**\n\n" + $("l_bal").textContent.replace(/.*·\s*el plan/, "El plan") + ".\n\n" + tablaMarkdown($("t_resumen")), e.currentTarget); };
+  copiarTexto("**Caso 7 · Optimizar**\n\n" + $("l_bal").textContent.replace(/.*·\s*el plan/, "El plan") + ".\n\n" + tablaMarkdown($("t_resumen")), e.currentTarget); };
 $("b_run").onclick = optimizar; $("b_sem").onclick = () => { semilla++; optimizar(); };
 window.addEventListener("resize", dibujar);
 etiquetas(); optimizar();

@@ -27,10 +27,10 @@ jupyter notebook practica_robotica_verde.ipynb
 
 | Ruta | Qué es |
 |---|---|
-| `practica_robotica_verde.ipynb` | El notebook: guía de los 7 laboratorios interactivos |
-| `docs/` | Los mismos laboratorios como páginas web (`index.html`, `lab1.html` … `lab7.html`, `libre.html`); se abren con doble clic, con internet |
-| `greenrob/web/` | Las interfaces: `laboratorio.html` (labs 1-5 y libre, configurados por escenario), `celda.html` (lab 6), `optimizacion.html` (lab 7) y `nucleo_celda.js` |
-| `greenrob/apps.py` | Escenarios de cada laboratorio y funciones que los muestran en el notebook |
+| `practica_robotica_verde.ipynb` | El notebook: guía de los 7 casos interactivos |
+| `docs/` | Los mismos casos como páginas web (`index.html`, `lab1.html` … `lab7.html`, `libre.html`); se abren con doble clic, con internet |
+| `greenrob/web/` | Las interfaces: `laboratorio.html` (casos 1-5 y libre, configurados por escenario), `celda.html` (caso 6), `optimizacion.html` (caso 7) y `nucleo_celda.js` |
+| `greenrob/apps.py` | Escenarios de cada caso y funciones que los muestran en el notebook |
 | `greenrob/brazo.py`, `celda.py`, `optim.py` | El mismo modelo en Python (brazo, celda, optimización con subrogado) |
 | `greenrob/viz.py` | Gráficas con matplotlib para la parte de código |
 | `salidas/` | El notebook ya ejecutado y el zip para subir a Colab a mano |
@@ -38,4 +38,4 @@ jupyter notebook practica_robotica_verde.ipynb
 
 Los modelos son **didácticos**: sus parámetros son del orden de un brazo industrial pequeño y sirven para ver tendencias, no para dimensionar un robot real.
 
-**Créditos:** el modelo del UR5e (labs 4 y 5) usa los parámetros físicos y las mallas 3D simplificadas de [Universal_Robots_ROS2_Description](https://github.com/UniversalRobots/Universal_Robots_ROS2_Description) (v4.4.1, licencia BSD-3-Clause, © Universal Robots A/S), cargadas desde jsDelivr. Motor y reductora del UR5e son estimaciones propias. Esta práctica no está asociada a Universal Robots.
+**Créditos:** el modelo del UR5e (casos 4 y 5) usa los parámetros físicos y las mallas 3D simplificadas de [Universal_Robots_ROS2_Description](https://github.com/UniversalRobots/Universal_Robots_ROS2_Description) (v4.4.1, licencia BSD-3-Clause, © Universal Robots A/S), cargadas desde jsDelivr. Motor y reductora del UR5e son estimaciones propias. Esta práctica no está asociada a Universal Robots.

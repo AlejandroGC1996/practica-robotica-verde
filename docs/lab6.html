@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lab 6 · La celda</title>
+<title>Caso 6 · La celda</title>
 <style>
   :root { --bg:#f6f7f9; --panel:#fff; --ink:#1d2433; --muted:#667085; --line:#e4e7ec; --azul:#3b6fb6; --verde:#3f9a5b; --rojo:#d64545; }
   * { box-sizing:border-box; }
@@ -158,8 +158,8 @@ window.CELDA = (() => {
 </script>
 <div class="app">
   <div class="card full">
-    <h1>Lab 6 · Programar la celda</h1>
-    <p style="margin:0">Diez operaciones, tres robots (cada uno con <b>su diseño</b>, como en los labs anteriores) y dos zonas en las que solo cabe una operación a la vez.
+    <h1>Caso 6 · Programar la celda</h1>
+    <p style="margin:0">Diez operaciones, tres robots (cada uno con <b>su diseño</b>, como en los casos anteriores) y dos zonas en las que solo cabe una operación a la vez.
       Tienes que acabar todo <b>antes de 28 minutos</b> gastando lo menos posible. Para cada operación decides el <b>orden</b>, el <b>robot</b> y la <b>velocidad</b> (s &lt; 1 más rápido, s &gt; 1 más lento).</p>
     <div class="pregunta">🤔 ¿Basta con poner cada operación en el robot más eficiente y a su velocidad más eficiente? ¿Qué lo impide?</div>
   </div>
@@ -315,7 +315,7 @@ $("p_mejor_robot").onclick = () => { // regla «evidente»: cada operación al r
 let semilla = 1; $("p_azar").onclick = () => { plan = C.planAleatorio(C.rng(semilla++)); recalcular(); };
 $("b_copiar").onclick = e => {
   const fmt = (x, d) => x.toFixed(d).replace(".", ",");
-  let t = "**Lab 6 · Programar la celda**\n\n";
+  let t = "**Caso 6 · Programar la celda**\n\n";
   if (guardados.length) t += "Planes guardados:\n\n| Plan | Energía (Wh) | Tiempo (min) | Cumple el plazo |\n|---|---|---|---|\n" +
     guardados.map((g, i) => `| ${i+1} | ${fmt(g.energia, 0)} | ${fmt(g.makespan, 1)} | ${g.cumple ? "sí" : "no"} |`).join("\n") + "\n\n";
   t += `Plan actual: ${fmt(res.energia, 0)} Wh, ${fmt(res.makespan, 1)} min, ${res.cumple ? "cumple" : "no cumple"} el plazo.\n\n` +

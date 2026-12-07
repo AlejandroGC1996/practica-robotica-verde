@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Laboratorio del brazo</title>
+<title>Simulador del brazo</title>
 <style>
   :root { --bg:#f6f7f9; --panel:#fff; --ink:#1d2433; --muted:#667085; --line:#e4e7ec;
           --azul:#3b6fb6; --naranja:#e8833a; --verde:#3f9a5b; --rojo:#d64545; --gris:#98a2b3; }
@@ -81,11 +81,11 @@
     <div class="ayuda" id="tabla_vacia">Configura el robot y pulsa «Guardar para comparar» para verlo aquí. Marca cualquier fila como referencia: se pone la primera y las demás se comparan con ella.</div></div>
 </div>
 
-<script>window.ESCENARIO = {"titulo": "Lab 3 · Un muelle que almacena energía", "intro": "Ahora el robot <b>pinta un panel</b>: sube y baja sin parar. Un muelle en la articulación puede guardar la energía al frenar y devolverla al arrancar, como un péndulo. Está sintonizado para el ritmo nominal (pasadas de 0,8 s). Luego la planta decide ir más despacio…", "pregunta": "El muelle ahorra al ritmo nominal. Si la planta reduce el ritmo «para ahorrar», ¿qué pasa?", "tipo": "vaiven", "muelleNominal": 0.8, "tmovMin": 0.4, "tmovMax": 2.0, "inicial": {"tmov": 0.8, "muelle": false}, "controles": ["muelle", "tmov"], "grafica": "muelle_ritmo", "decisiones": [{"nombre": "Sin muelle, ritmo nominal", "valores": {"muelle": false, "tmov": 0.8}}, {"nombre": "Con muelle, ritmo nominal", "valores": {"muelle": true, "tmov": 0.8}}, {"nombre": "Sin muelle, planta lenta (1,6 s)", "valores": {"muelle": false, "tmov": 1.6}}, {"nombre": "Con muelle, planta lenta (1,6 s)", "valores": {"muelle": true, "tmov": 1.6}}], "id": "lab3"};</script>
+<script>window.ESCENARIO = {"titulo": "Caso 3 · Un muelle que almacena energía", "intro": "Ahora el robot <b>pinta un panel</b>: sube y baja sin parar. Un muelle en la articulación puede guardar la energía al frenar y devolverla al arrancar, como un péndulo. Está sintonizado para el ritmo nominal (pasadas de 0,8 s). Luego la planta decide ir más despacio…", "pregunta": "El muelle ahorra al ritmo nominal. Si la planta reduce el ritmo «para ahorrar», ¿qué pasa?", "tipo": "vaiven", "muelleNominal": 0.8, "tmovMin": 0.4, "tmovMax": 2.0, "inicial": {"tmov": 0.8, "muelle": false}, "controles": ["muelle", "tmov"], "grafica": "muelle_ritmo", "decisiones": [{"nombre": "Sin muelle, ritmo nominal", "valores": {"muelle": false, "tmov": 0.8}}, {"nombre": "Con muelle, ritmo nominal", "valores": {"muelle": true, "tmov": 0.8}}, {"nombre": "Sin muelle, planta lenta (1,6 s)", "valores": {"muelle": false, "tmov": 1.6}}, {"nombre": "Con muelle, planta lenta (1,6 s)", "valores": {"muelle": true, "tmov": 1.6}}], "id": "lab3"};</script>
 <script>
 /* Escenario por defecto (laboratorio libre). El notebook inyecta window.ESCENARIO antes de este script. */
 window.ESCENARIO = window.ESCENARIO || {
-  id:"libre", titulo:"Laboratorio libre", intro:"Cambia cualquier cosa y mira qué pasa.", pregunta:"¿Qué combinación gasta menos?",
+  id:"libre", titulo:"Simulador libre", intro:"Cambia cualquier cosa y mira qué pasa.", pregunta:"¿Qué combinación gasta menos?",
   tipo:"pick_place", fijo:{}, controles:["tarea","tmov","tesp","modo","material","N","cp","k","reg"], decisiones:[], grafica:"ritmo_libre"
 };
 </script>

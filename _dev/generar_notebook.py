@@ -26,7 +26,7 @@ def notas(lab, preguntas):
     lineas = "\n".join(f"- **{p}**  \n  " for p in preguntas)
     md(f"""
 ### Tus notas · {lab}
-*Doble clic aquí para escribir. Pega debajo la tabla que copias con el botón **Copiar** del laboratorio.*
+*Doble clic aquí para escribir. Pega debajo la tabla que copias con el botón **Copiar** del simulador.*
 
 - **Mi predicción:**  \n
 {lineas}
@@ -44,10 +44,10 @@ md(r"""
 # Práctica de Robótica Verde
 **Curso experto en IA y Algoritmos Verdes · Cátedra de Algoritmos Verdes**
 
-¿Dónde se gana y dónde se pierde energía en un sistema robótico? Lo vas a ver en **siete laboratorios
+¿Dónde se gana y dónde se pierde energía en un sistema robótico? Lo vas a ver en **siete casos
 interactivos**, ordenados como en la teoría:
 
-| Lab | Pregunta | Dominio de la Robótica Verde |
+| Caso | Pregunta | Dominio de la Robótica Verde |
 |---|---|---|
 | 1 | Aligerar el brazo y elegir la reductora | Operaciones · hardware |
 | 2 | ¿Añadir peso para gastar menos? | Operaciones · hardware |
@@ -57,19 +57,19 @@ interactivos**, ordenados como en la teoría:
 | 6 | Programar la celda | Operaciones · programación de operaciones |
 | 7 | Optimizar… y lo que cuesta | Computación |
 
-**Cómo trabajar:** en cada lab, lee la pregunta, **apunta tu predicción**, prueba lo que se propone y
-anota lo que ves en la celda **Tus notas** que hay debajo. El botón **Copiar** del laboratorio te lleva
-la tabla de resultados para pegarla allí: lo que haces dentro del laboratorio **no se guarda** al cerrar
+**Cómo trabajar:** en cada caso, lee la pregunta, **apunta tu predicción**, prueba lo que se propone y
+anota lo que ves en la celda **Tus notas** que hay debajo. El botón **Copiar** del simulador te lleva
+la tabla de resultados para pegarla allí: lo que haces dentro del simulador **no se guarda** al cerrar
 o recargar la página. Algunos resultados serán los que esperas y otros no.
 
 > **Antes de empezar: Archivo → Guardar una copia en Drive.** Si no, perderás tus notas al cerrar.
 
-> **Más espacio:** cada laboratorio tiene un enlace para abrirlo en **una pestaña nueva**, sin Colab
+> **Más espacio:** cada caso tiene un enlace para abrirlo en **una pestaña nueva**, sin Colab
 > (no hace falta ejecutar nada). Allí, el botón **Pantalla completa** (abajo a la derecha) oculta todo
-> lo demás; se sale con Esc. Todos los labs: [https://alejandrogc1996.github.io/practica-robotica-verde/](https://alejandrogc1996.github.io/practica-robotica-verde/)
+> lo demás; se sale con Esc. Todos los casos: [https://alejandrogc1996.github.io/practica-robotica-verde/](https://alejandrogc1996.github.io/practica-robotica-verde/)
 
-> Los modelos son **didácticos**. En los labs 1-3, un brazo genérico de prototipo para probar cambios
-> de diseño que un robot comercial no permite. En los labs 4 y 5 el robot es un UR5e con el brazo
+> Los modelos son **didácticos**. En los casos 1-3, un brazo genérico de prototipo para probar cambios
+> de diseño que un robot comercial no permite. En los casos 4 y 5 el robot es un UR5e con el brazo
 > extendido y solo el hombro moviéndose (masas, centros de masa, límites y mallas 3D de Universal Robots,
 > licencia BSD-3; motor y reductora estimados).
 """)
@@ -90,7 +90,7 @@ if os.path.isdir(CARPETA) and CARPETA not in sys.path:
 for m in [m for m in list(sys.modules) if m == "greenrob" or m.startswith("greenrob.")]:
     del sys.modules[m]                               # por si había una versión antigua cargada
 from greenrob import apps
-print("Listo: ya puedes abrir los laboratorios")
+print("Listo: ya puedes abrir los casos")
 """)
 
 md(r"""
@@ -116,7 +116,7 @@ md(r"""
 Primero, un **prototipo** que se puede rediseñar: de qué está hecho, qué reductora lleva, si lleva
 contrapeso o muelle.
 
-## Lab 1 · Aligerar el brazo y elegir la reductora
+## Caso 1 · Aligerar el brazo y elegir la reductora
 """ + enlace("lab1") + r"""
 
 Misma tarea y mismo ritmo. Solo cambias el **material del brazo** (acero 6 kg, aluminio 3 kg, fibra de
@@ -130,10 +130,10 @@ carbono 1,6 kg) y la **reductora** N (cuántas vueltas da el motor por cada vuel
 En la tabla puedes marcar cualquier fila como referencia: las demás se comparan con ella.
 """)
 code("apps.lab1_aligerar()")
-notas('Lab 1', ['¿Ahorra aligerar en proporción a la masa que se quita?', '¿Qué ahorra más: cambiar de material o elegir bien la reductora?'])
+notas('Caso 1', ['¿Ahorra aligerar en proporción a la masa que se quita?', '¿Qué ahorra más: cambiar de material o elegir bien la reductora?'])
 
 md(r"""
-## Lab 2 · ¿Añadir peso para gastar menos?
+## Caso 2 · ¿Añadir peso para gastar menos?
 """ + enlace("lab2") + r"""
 
 Un **contrapeso** al otro lado del eje compensa el peso del brazo, pero también hay que acelerarlo.
@@ -146,10 +146,10 @@ Hay dos líneas: una **lenta** (esperas largas sujetando la pieza) y una **rápi
 5. En la gráfica: ¿qué contrapeso sería el mejor en cada línea?
 """)
 code("apps.lab2_contrapeso()")
-notas('Lab 2', ['¿En qué línea compensa el contrapeso? ¿Por qué no en la otra?', '¿Se puede elegir el hardware sin saber cómo va a trabajar el robot?'])
+notas('Caso 2', ['¿En qué línea compensa el contrapeso? ¿Por qué no en la otra?', '¿Se puede elegir el hardware sin saber cómo va a trabajar el robot?'])
 
 md(r"""
-## Lab 3 · Un muelle que almacena energía
+## Caso 3 · Un muelle que almacena energía
 """ + enlace("lab3") + r"""
 
 El robot **pinta un panel** subiendo y bajando sin parar. El muelle está sintonizado para el ritmo
@@ -161,7 +161,7 @@ nominal (pasadas de 0,8 s).
 4. Mueve el ritmo y busca **dónde se cruzan las dos curvas**. Prueba también más rápido que el nominal.
 """)
 code("apps.lab3_muelle()")
-notas('Lab 3', ['¿A partir de qué ritmo el muelle deja de compensar?', '¿Qué debería saber quien programa la planta sobre el hardware de sus robots?'])
+notas('Caso 3', ['¿A partir de qué ritmo el muelle deja de compensar?', '¿Qué debería saber quien programa la planta sobre el hardware de sus robots?'])
 
 # =============================================================================
 md(r"""
@@ -169,7 +169,7 @@ md(r"""
 # 2 · Operaciones robóticas verdes: comportamiento y coordinación
 Ahora un **robot comercial**, un UR5e: no se puede rediseñar, pero sí cambiar cómo se mueve y cuándo.
 
-## Lab 4 · ¿Rápido o despacio?
+## Caso 4 · ¿Rápido o despacio?
 """ + enlace("lab4") + r"""
 
 El UR5e sube piezas de una cinta a una estantería. La línea entrega **una pieza cada 3 s**: lo que no
@@ -185,10 +185,10 @@ en rojo.
 6. **Controlador antiguo (40 W):** ¿sigue siendo mejor la misma estrategia?
 """)
 code("apps.lab4_ritmo()")
-notas('Lab 4', ['¿Por qué sube tanto la energía al ir muy deprisa: por el movimiento o por la espera?', '¿Cuál es la mejor estrategia en cada caso y por qué cambia?'])
+notas('Caso 4', ['¿Por qué sube tanto la energía al ir muy deprisa: por el movimiento o por la espera?', '¿Cuál es la mejor estrategia en cada caso y por qué cambia?'])
 
 md(r"""
-## Lab 5 · La energía de frenar
+## Caso 5 · La energía de frenar
 """ + enlace("lab5") + r"""
 
 Dos **UR5e** suben piezas sin parar. Cada frenada devuelve energía, que se pierde salvo que se recupere
@@ -201,20 +201,20 @@ con un equipo regenerativo o que los dos robots compartan un **bus común**.
 5. Extra: bus común con desfase y además recuperando el 70 %.
 """)
 code("apps.lab5_frenado()")
-notas('Lab 5', ['¿Se puede ahorrar sin comprar nada?', '¿Qué tendría que tener en cuenta quien programa la celda?'])
+notas('Caso 5', ['¿Se puede ahorrar sin comprar nada?', '¿Qué tendría que tener en cuenta quien programa la celda?'])
 
 # =============================================================================
 md(r"""
 ---
 # 3 · Operaciones robóticas verdes: programación de operaciones
 
-## Lab 6 · Programar la celda
+## Caso 6 · Programar la celda
 """ + enlace("lab6") + r"""
 
 Ahora hay **10 operaciones y 3 robots**, cada uno con un diseño distinto:
 - **R0**, estándar;
-- **R1**, con contrapeso (lab 2): bueno despacio;
-- **R2**, con muelle (lab 3): muy eficiente a velocidad nominal.
+- **R1**, con contrapeso (caso 2): bueno despacio;
+- **R2**, con muelle (caso 3): muy eficiente a velocidad nominal.
 
 Algunas operaciones dependen de otras y las zonas 1 y 2 solo admiten una operación a la vez. Todo debe
 acabar **antes de 28 minutos**.
@@ -226,14 +226,14 @@ acabar **antes de 28 minutos**.
    el robot y la velocidad de cada operación. Guarda tus mejores planes.
 """)
 code("apps.lab6_celda()")
-notas('Lab 6', ['Mi mejor energía cumpliendo el plazo:', '¿Qué decisiones me han ayudado más?', '¿Por qué falla «cada operación a su robot más eficiente»?'])
+notas('Caso 6', ['Mi mejor energía cumpliendo el plazo:', '¿Qué decisiones me han ayudado más?', '¿Por qué falla «cada operación a su robot más eficiente»?'])
 
 # =============================================================================
 md(r"""
 ---
 # 4 · Computación robótica verde
 
-## Lab 7 · Optimizar… y lo que cuesta optimizar
+## Caso 7 · Optimizar… y lo que cuesta optimizar
 """ + enlace("lab7") + r"""
 
 Un algoritmo busca el mejor plan por ti. Cada plan que prueba hay que **simularlo** con un gemelo
@@ -247,7 +247,7 @@ digital que tarda segundos en un ordenador de 100 W.
 5. Cambia la semilla: ¿se mantienen las conclusiones?
 """)
 code("apps.lab7_optimizacion()")
-notas('Lab 7', ['¿Cuándo no compensa optimizar?', '¿Qué aporta el subrogado?'])
+notas('Caso 7', ['¿Cuándo no compensa optimizar?', '¿Qué aporta el subrogado?'])
 
 md(r"""
 ---
@@ -266,7 +266,7 @@ md(r"""
 ---
 ## Reserva
 
-### Laboratorio libre del brazo
+### Simulador libre del brazo
 [Abrir en una pestaña nueva](https://alejandrogc1996.github.io/practica-robotica-verde/libre.html)
 
 Todos los controles a la vez: diseño (material, reductora, contrapeso, muelle, recuperación de

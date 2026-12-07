@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Laboratorio del brazo</title>
+<title>Simulador del brazo</title>
 <style>
   :root { --bg:#f6f7f9; --panel:#fff; --ink:#1d2433; --muted:#667085; --line:#e4e7ec;
           --azul:#3b6fb6; --naranja:#e8833a; --verde:#3f9a5b; --rojo:#d64545; --gris:#98a2b3; }
@@ -81,11 +81,11 @@
     <div class="ayuda" id="tabla_vacia">Configura el robot y pulsa «Guardar para comparar» para verlo aquí. Marca cualquier fila como referencia: se pone la primera y las demás se comparan con ella.</div></div>
 </div>
 
-<script>window.ESCENARIO = {"titulo": "Lab 2 · ¿Añadir peso para gastar menos?", "intro": "Un <b>contrapeso</b> al otro lado del eje compensa el peso del brazo, pero también hay que acelerarlo. Lo probamos en dos líneas: una <b>lenta</b>, con esperas largas sujetando la pieza, y una <b>rápida</b>.", "pregunta": "¿En qué línea compensa el contrapeso? ¿Y en la otra?", "tipo": "pick_place", "inicial": {"cadencia": "lenta", "cp": 0}, "controles": ["cadencia", "cp"], "grafica": "contrapeso", "decisiones": [{"nombre": "Sin contrapeso", "valores": {"cp": 0}}, {"nombre": "Contrapeso que equilibra el brazo (3,75 kg)", "valores": {"cp": 3.75}}], "id": "lab2"};</script>
+<script>window.ESCENARIO = {"titulo": "Caso 2 · ¿Añadir peso para gastar menos?", "intro": "Un <b>contrapeso</b> al otro lado del eje compensa el peso del brazo, pero también hay que acelerarlo. Lo probamos en dos líneas: una <b>lenta</b>, con esperas largas sujetando la pieza, y una <b>rápida</b>.", "pregunta": "¿En qué línea compensa el contrapeso? ¿Y en la otra?", "tipo": "pick_place", "inicial": {"cadencia": "lenta", "cp": 0}, "controles": ["cadencia", "cp"], "grafica": "contrapeso", "decisiones": [{"nombre": "Sin contrapeso", "valores": {"cp": 0}}, {"nombre": "Contrapeso que equilibra el brazo (3,75 kg)", "valores": {"cp": 3.75}}], "id": "lab2"};</script>
 <script>
 /* Escenario por defecto (laboratorio libre). El notebook inyecta window.ESCENARIO antes de este script. */
 window.ESCENARIO = window.ESCENARIO || {
-  id:"libre", titulo:"Laboratorio libre", intro:"Cambia cualquier cosa y mira qué pasa.", pregunta:"¿Qué combinación gasta menos?",
+  id:"libre", titulo:"Simulador libre", intro:"Cambia cualquier cosa y mira qué pasa.", pregunta:"¿Qué combinación gasta menos?",
   tipo:"pick_place", fijo:{}, controles:["tarea","tmov","tesp","modo","material","N","cp","k","reg"], decisiones:[], grafica:"ritmo_libre"
 };
 </script>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Laboratorio del brazo</title>
+<title>Simulador del brazo</title>
 <style>
   :root { --bg:#f6f7f9; --panel:#fff; --ink:#1d2433; --muted:#667085; --line:#e4e7ec;
           --azul:#3b6fb6; --naranja:#e8833a; --verde:#3f9a5b; --rojo:#d64545; --gris:#98a2b3; }
@@ -81,11 +81,11 @@
     <div class="ayuda" id="tabla_vacia">Configura el robot y pulsa «Guardar para comparar» para verlo aquí. Marca cualquier fila como referencia: se pone la primera y las demás se comparan con ella.</div></div>
 </div>
 
-<script>window.ESCENARIO = {"titulo": "Lab 4 · ¿Rápido o despacio?", "intro": "Un <b>UR5e</b> sube piezas de 2 kg de una cinta a una estantería. La línea entrega <b>una pieza cada 3 segundos</b>. El robot puede subirla deprisa y esperar, o moverse despacio y aprovechar toda la ventana. También decides qué hace mientras espera.", "pregunta": "¿Moverse lo más despacio posible es siempre lo que menos gasta? ¿Depende del controlador?", "tipo": "pick_place", "robot": "ur5e", "amplitud": 60, "ventana": 3.0, "tmovMin": 0.45, "inicial": {"tmov": 1.0, "modo": "motor", "preposo": 5}, "controles": ["tmov", "modo", "preposo"], "grafica": "ritmo", "decisiones": [{"nombre": "Rápido y esperar (0,7 s)", "valores": {"tmov": 0.7}}, {"nombre": "Intermedio (1,0 s)", "valores": {"tmov": 1.0}}, {"nombre": "Toda la ventana (1,5 s)", "valores": {"tmov": 1.5}}], "id": "lab4"};</script>
+<script>window.ESCENARIO = {"titulo": "Caso 4 · ¿Rápido o despacio?", "intro": "Un <b>UR5e</b> sube piezas de 2 kg de una cinta a una estantería. La línea entrega <b>una pieza cada 3 segundos</b>. El robot puede subirla deprisa y esperar, o moverse despacio y aprovechar toda la ventana. También decides qué hace mientras espera.", "pregunta": "¿Moverse lo más despacio posible es siempre lo que menos gasta? ¿Depende del controlador?", "tipo": "pick_place", "robot": "ur5e", "amplitud": 60, "ventana": 3.0, "tmovMin": 0.45, "inicial": {"tmov": 1.0, "modo": "motor", "preposo": 5}, "controles": ["tmov", "modo", "preposo"], "grafica": "ritmo", "decisiones": [{"nombre": "Rápido y esperar (0,7 s)", "valores": {"tmov": 0.7}}, {"nombre": "Intermedio (1,0 s)", "valores": {"tmov": 1.0}}, {"nombre": "Toda la ventana (1,5 s)", "valores": {"tmov": 1.5}}], "id": "lab4"};</script>
 <script>
 /* Escenario por defecto (laboratorio libre). El notebook inyecta window.ESCENARIO antes de este script. */
 window.ESCENARIO = window.ESCENARIO || {
-  id:"libre", titulo:"Laboratorio libre", intro:"Cambia cualquier cosa y mira qué pasa.", pregunta:"¿Qué combinación gasta menos?",
+  id:"libre", titulo:"Simulador libre", intro:"Cambia cualquier cosa y mira qué pasa.", pregunta:"¿Qué combinación gasta menos?",
   tipo:"pick_place", fijo:{}, controles:["tarea","tmov","tesp","modo","material","N","cp","k","reg"], decisiones:[], grafica:"ritmo_libre"
 };
 </script>

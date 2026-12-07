@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Laboratorio del brazo</title>
+<title>Simulador del brazo</title>
 <style>
   :root { --bg:#f6f7f9; --panel:#fff; --ink:#1d2433; --muted:#667085; --line:#e4e7ec;
           --azul:#3b6fb6; --naranja:#e8833a; --verde:#3f9a5b; --rojo:#d64545; --gris:#98a2b3; }
@@ -81,11 +81,11 @@
     <div class="ayuda" id="tabla_vacia">Configura el robot y pulsa «Guardar para comparar» para verlo aquí. Marca cualquier fila como referencia: se pone la primera y las demás se comparan con ella.</div></div>
 </div>
 
-<script>window.ESCENARIO = {"titulo": "Lab 1 · Aligerar el brazo y elegir la reductora", "intro": "Misma tarea y mismo ritmo. Solo cambias <b>de qué está hecho el brazo</b> y <b>la reductora</b> entre el motor y el brazo.", "pregunta": "Un brazo más ligero gasta menos… ¿siempre lo mismo? ¿Hay una reductora mejor que las demás?", "tipo": "pick_place", "inicial": {"tmov": 0.8, "tesp": 0.4, "material": "aluminio", "N": 100}, "controles": ["material", "N"], "grafica": "material_N", "decisiones": [{"nombre": "Acero, N=100", "valores": {"material": "acero", "N": 100}}, {"nombre": "Aluminio, N=100", "valores": {"material": "aluminio", "N": 100}}, {"nombre": "Fibra de carbono, N=100", "valores": {"material": "fibra_carbono", "N": 100}}, {"nombre": "Aluminio, N=50", "valores": {"material": "aluminio", "N": 50}}, {"nombre": "Acero, N=200", "valores": {"material": "acero", "N": 200}}, {"nombre": "Fibra de carbono, N=200", "valores": {"material": "fibra_carbono", "N": 200}}], "id": "lab1"};</script>
+<script>window.ESCENARIO = {"titulo": "Caso 1 · Aligerar el brazo y elegir la reductora", "intro": "Misma tarea y mismo ritmo. Solo cambias <b>de qué está hecho el brazo</b> y <b>la reductora</b> entre el motor y el brazo.", "pregunta": "Un brazo más ligero gasta menos… ¿siempre lo mismo? ¿Hay una reductora mejor que las demás?", "tipo": "pick_place", "inicial": {"tmov": 0.8, "tesp": 0.4, "material": "aluminio", "N": 100}, "controles": ["material", "N"], "grafica": "material_N", "decisiones": [{"nombre": "Acero, N=100", "valores": {"material": "acero", "N": 100}}, {"nombre": "Aluminio, N=100", "valores": {"material": "aluminio", "N": 100}}, {"nombre": "Fibra de carbono, N=100", "valores": {"material": "fibra_carbono", "N": 100}}, {"nombre": "Aluminio, N=50", "valores": {"material": "aluminio", "N": 50}}, {"nombre": "Acero, N=200", "valores": {"material": "acero", "N": 200}}, {"nombre": "Fibra de carbono, N=200", "valores": {"material": "fibra_carbono", "N": 200}}], "id": "lab1"};</script>
 <script>
 /* Escenario por defecto (laboratorio libre). El notebook inyecta window.ESCENARIO antes de este script. */
 window.ESCENARIO = window.ESCENARIO || {
-  id:"libre", titulo:"Laboratorio libre", intro:"Cambia cualquier cosa y mira qué pasa.", pregunta:"¿Qué combinación gasta menos?",
+  id:"libre", titulo:"Simulador libre", intro:"Cambia cualquier cosa y mira qué pasa.", pregunta:"¿Qué combinación gasta menos?",
   tipo:"pick_place", fijo:{}, controles:["tarea","tmov","tesp","modo","material","N","cp","k","reg"], decisiones:[], grafica:"ritmo_libre"
 };
 </script>

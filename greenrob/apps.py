@@ -15,7 +15,7 @@ WEB = os.path.join(os.path.dirname(__file__), "web")
 
 ESCENARIOS = {
     "lab1": dict(
-        titulo="Lab 1 · Aligerar el brazo y elegir la reductora",
+        titulo="Caso 1 · Aligerar el brazo y elegir la reductora",
         intro="Misma tarea y mismo ritmo. Solo cambias <b>de qué está hecho el brazo</b> y <b>la reductora</b> "
               "entre el motor y el brazo.",
         pregunta="Un brazo más ligero gasta menos… ¿siempre lo mismo? ¿Hay una reductora mejor que las demás?",
@@ -28,7 +28,7 @@ ESCENARIOS = {
                     dict(nombre="Acero, N=200", valores=dict(material="acero", N=200)),
                     dict(nombre="Fibra de carbono, N=200", valores=dict(material="fibra_carbono", N=200))]),
     "lab2": dict(
-        titulo="Lab 2 · ¿Añadir peso para gastar menos?",
+        titulo="Caso 2 · ¿Añadir peso para gastar menos?",
         intro="Un <b>contrapeso</b> al otro lado del eje compensa el peso del brazo, pero también hay que acelerarlo. "
               "Lo probamos en dos líneas: una <b>lenta</b>, con esperas largas sujetando la pieza, y una <b>rápida</b>.",
         pregunta="¿En qué línea compensa el contrapeso? ¿Y en la otra?",
@@ -37,7 +37,7 @@ ESCENARIOS = {
         decisiones=[dict(nombre="Sin contrapeso", valores=dict(cp=0)),
                     dict(nombre="Contrapeso que equilibra el brazo (3,75 kg)", valores=dict(cp=3.75))]),
     "lab3": dict(
-        titulo="Lab 3 · Un muelle que almacena energía",
+        titulo="Caso 3 · Un muelle que almacena energía",
         intro="Ahora el robot <b>pinta un panel</b>: sube y baja sin parar. Un muelle en la articulación puede guardar "
               "la energía al frenar y devolverla al arrancar, como un péndulo. Está sintonizado para el ritmo nominal "
               "(pasadas de 0,8 s). Luego la planta decide ir más despacio…",
@@ -49,7 +49,7 @@ ESCENARIOS = {
                     dict(nombre="Sin muelle, planta lenta (1,6 s)", valores=dict(muelle=False, tmov=1.6)),
                     dict(nombre="Con muelle, planta lenta (1,6 s)", valores=dict(muelle=True, tmov=1.6))]),
     "lab4": dict(
-        titulo="Lab 4 · ¿Rápido o despacio?",
+        titulo="Caso 4 · ¿Rápido o despacio?",
         intro="Un <b>UR5e</b> sube piezas de 2 kg de una cinta a una estantería. La línea entrega <b>una pieza cada 3 segundos</b>. "
               "El robot puede subirla deprisa y esperar, o moverse despacio y aprovechar toda la ventana. "
               "También decides qué hace mientras espera.",
@@ -61,7 +61,7 @@ ESCENARIOS = {
                     dict(nombre="Intermedio (1,0 s)", valores=dict(tmov=1.0)),
                     dict(nombre="Toda la ventana (1,5 s)", valores=dict(tmov=1.5))]),
     "lab5": dict(
-        titulo="Lab 5 · La energía de frenar",
+        titulo="Caso 5 · La energía de frenar",
         intro="Dos <b>UR5e</b> suben piezas sin parar. Cada vez que <b>frenan</b>, el motor actúa como generador. "
               "Esa energía se pierde en una resistencia, salvo que se <b>recupere</b> (equipo regenerativo) "
               "o que los dos robots compartan un <b>bus de continua</b> y uno use lo que frena el otro.",
@@ -73,7 +73,7 @@ ESCENARIOS = {
                     dict(nombre="Bus común, en fase", valores=dict(reg=0, bus=True, desfase=0)),
                     dict(nombre="Bus común, desfase 50 %", valores=dict(reg=0, bus=True, desfase=0.5))]),
     "libre": dict(
-        titulo="Laboratorio libre",
+        titulo="Simulador libre",
         intro="Todos los controles a la vez. Útil para explorar, pero ojo: si cambias la tarea o el ritmo, "
               "los resultados ya no son comparables entre sí.",
         pregunta="¿Qué combinación de diseño y forma de moverse gasta menos para tu tarea?",
@@ -155,7 +155,7 @@ def _mostrar(pagina_html, alto, clave):
     from IPython.display import HTML
     p = html.escape(pagina_html, quote=True).encode("ascii", "xmlcharrefreplace").decode("ascii")  # robusto ante codificaciones
     enlace = (f'<p style="margin:4px 0 8px;font:600 15px system-ui,sans-serif"><a href="{WEB_PUBLICA}{clave}.html" '
-              f'target="_blank" rel="noopener">Abrir este laboratorio en una pestaña nueva (más espacio)</a></p>')
+              f'target="_blank" rel="noopener">Abrir este caso en una pestaña nueva (más espacio)</a></p>')
     return HTML(enlace + f'<iframe srcdoc="{p}" style="width:100%;height:{alto}px;border:0" allow="fullscreen; clipboard-write"></iframe>')
 
 
@@ -189,7 +189,7 @@ def laboratorio_libre():
 
 
 def pagina_celda(nombre):
-    """HTML completo de 'celda' (lab 6) u 'optimizacion' (lab 7), con las operaciones y el núcleo incrustados."""
+    """HTML completo de 'celda' (caso 6) u 'optimizacion' (caso 7), con las operaciones y el núcleo incrustados."""
     from .celda import cargar_operaciones
     ops = list(cargar_operaciones().values())
     with open(os.path.join(WEB, "nucleo_celda.js"), encoding="utf-8") as f:
@@ -208,9 +208,9 @@ def lab7_optimizacion(alto=1050):
     return _mostrar(pagina_celda("optimizacion"), alto, "lab7")
 
 
-PAGINAS = {"lab1": "Lab 1 · Aligerar y reductora", "lab2": "Lab 2 · Contrapeso", "lab3": "Lab 3 · Muelle",
-           "lab4": "Lab 4 · ¿Rápido o despacio?", "lab5": "Lab 5 · Energía de frenado", "lab6": "Lab 6 · Programar la celda",
-           "lab7": "Lab 7 · Optimizar y su coste", "libre": "Laboratorio libre del brazo"}
+PAGINAS = {"lab1": "Caso 1 · Aligerar y reductora", "lab2": "Caso 2 · Contrapeso", "lab3": "Caso 3 · Muelle",
+           "lab4": "Caso 4 · ¿Rápido o despacio?", "lab5": "Caso 5 · Energía de frenado", "lab6": "Caso 6 · Programar la celda",
+           "lab7": "Caso 7 · Optimizar y su coste", "libre": "Simulador libre del brazo"}
 
 
 def generar_paginas(destino):

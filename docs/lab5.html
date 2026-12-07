@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Laboratorio del brazo</title>
+<title>Simulador del brazo</title>
 <style>
   :root { --bg:#f6f7f9; --panel:#fff; --ink:#1d2433; --muted:#667085; --line:#e4e7ec;
           --azul:#3b6fb6; --naranja:#e8833a; --verde:#3f9a5b; --rojo:#d64545; --gris:#98a2b3; }
@@ -81,11 +81,11 @@
     <div class="ayuda" id="tabla_vacia">Configura el robot y pulsa «Guardar para comparar» para verlo aquí. Marca cualquier fila como referencia: se pone la primera y las demás se comparan con ella.</div></div>
 </div>
 
-<script>window.ESCENARIO = {"titulo": "Lab 5 · La energía de frenar", "intro": "Dos <b>UR5e</b> suben piezas sin parar. Cada vez que <b>frenan</b>, el motor actúa como generador. Esa energía se pierde en una resistencia, salvo que se <b>recupere</b> (equipo regenerativo) o que los dos robots compartan un <b>bus de continua</b> y uno use lo que frena el otro.", "pregunta": "¿Se puede ahorrar sin comprar nada, solo cambiando cuándo se mueve cada robot?", "tipo": "pick_place", "robot": "ur5e", "amplitud": 60, "dosRobots": true, "inicial": {"tmov": 0.8, "tesp": 0.0, "reg": 0, "bus": false, "desfase": 0}, "controles": ["reg", "bus", "desfase"], "grafica": "bus", "decisiones": [{"nombre": "Buses separados, sin recuperar", "valores": {"reg": 0, "bus": false, "desfase": 0}}, {"nombre": "Buses separados, recuperando el 70 %", "valores": {"reg": 0.7, "bus": false, "desfase": 0}}, {"nombre": "Bus común, en fase", "valores": {"reg": 0, "bus": true, "desfase": 0}}, {"nombre": "Bus común, desfase 50 %", "valores": {"reg": 0, "bus": true, "desfase": 0.5}}], "id": "lab5"};</script>
+<script>window.ESCENARIO = {"titulo": "Caso 5 · La energía de frenar", "intro": "Dos <b>UR5e</b> suben piezas sin parar. Cada vez que <b>frenan</b>, el motor actúa como generador. Esa energía se pierde en una resistencia, salvo que se <b>recupere</b> (equipo regenerativo) o que los dos robots compartan un <b>bus de continua</b> y uno use lo que frena el otro.", "pregunta": "¿Se puede ahorrar sin comprar nada, solo cambiando cuándo se mueve cada robot?", "tipo": "pick_place", "robot": "ur5e", "amplitud": 60, "dosRobots": true, "inicial": {"tmov": 0.8, "tesp": 0.0, "reg": 0, "bus": false, "desfase": 0}, "controles": ["reg", "bus", "desfase"], "grafica": "bus", "decisiones": [{"nombre": "Buses separados, sin recuperar", "valores": {"reg": 0, "bus": false, "desfase": 0}}, {"nombre": "Buses separados, recuperando el 70 %", "valores": {"reg": 0.7, "bus": false, "desfase": 0}}, {"nombre": "Bus común, en fase", "valores": {"reg": 0, "bus": true, "desfase": 0}}, {"nombre": "Bus común, desfase 50 %", "valores": {"reg": 0, "bus": true, "desfase": 0.5}}], "id": "lab5"};</script>
 <script>
 /* Escenario por defecto (laboratorio libre). El notebook inyecta window.ESCENARIO antes de este script. */
 window.ESCENARIO = window.ESCENARIO || {
-  id:"libre", titulo:"Laboratorio libre", intro:"Cambia cualquier cosa y mira qué pasa.", pregunta:"¿Qué combinación gasta menos?",
+  id:"libre", titulo:"Simulador libre", intro:"Cambia cualquier cosa y mira qué pasa.", pregunta:"¿Qué combinación gasta menos?",
   tipo:"pick_place", fijo:{}, controles:["tarea","tmov","tesp","modo","material","N","cp","k","reg"], decisiones:[], grafica:"ritmo_libre"
 };
 </script>
