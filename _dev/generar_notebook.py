@@ -122,11 +122,12 @@ contrapeso o muelle.
 Misma tarea y mismo ritmo. Solo cambias el **material del brazo** (acero 6 kg, aluminio 3 kg, fibra de
 carbono 1,6 kg) y la **reductora** N (cuántas vueltas da el motor por cada vuelta del brazo).
 
-1. *Predicción:* ¿cuánto ahorra pasar de acero a fibra de carbono?
-2. **Comparar todas:** ¿cuánto ahorra la fibra de carbono con N = 100? ¿Y con N = 200?
-3. Busca con el control deslizante **la mejor N para cada material**.
-4. Compara **aluminio con su mejor N** frente a **fibra de carbono con N = 100**.
-5. Mira la columna **Pico**: ¿qué implica para el motor y la fuente?
+1. **Compara los tres materiales con N = 100** (configura cada uno y guárdalo en la tabla): energía y pico de cada uno.
+2. **Repite con N = 50 y N = 200**: ¿la diferencia entre materiales crece o se reduce al subir N?
+3. Compara **aluminio con N = 50** frente a **fibra de carbono con N = 100**.
+4. Mira la columna **Pico**: ¿qué implica para el motor y la fuente?
+
+En la tabla puedes marcar cualquier fila como referencia: las demás se comparan con ella.
 """)
 code("apps.lab1_aligerar()")
 notas('Lab 1', ['¿Ahorra aligerar en proporción a la masa que se quita?', '¿Qué ahorra más: cambiar de material o elegir bien la reductora?'])
@@ -194,7 +195,7 @@ Dos **UR5e** suben piezas sin parar. Cada frenada devuelve energía, que se pier
 con un equipo regenerativo o que los dos robots compartan un **bus común**.
 
 1. *Predicción:* ¿se puede ahorrar sin comprar nada?
-2. **Comparar todas.**
+2. **Prueba y guarda cuatro casos:** separados, recuperando el 70 %, bus común en fase y bus común con desfase.
 3. Con el bus común, **mueve el desfase**: ¿dónde está el mínimo?
 4. Mira el **pico de potencia** en cada caso.
 5. Extra: bus común con desfase y además recuperando el 70 %.

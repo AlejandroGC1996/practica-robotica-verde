@@ -14,8 +14,6 @@
   .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px; }
   .full { grid-column:1 / -1; }
   h1 { font-size:19px; margin:0 0 4px; } h2 { font-size:12.5px; margin:0 0 8px; color:var(--muted); font-weight:700; text-transform:uppercase; letter-spacing:.05em; }
-  .intro { margin:0; } .intro b { color:var(--azul); }
-  .pregunta { margin-top:8px; padding:8px 10px; background:#fff8e6; border-left:4px solid #f0a23b; border-radius:6px; }
   #vista { position:relative; height:360px; border-radius:8px; overflow:hidden; background:linear-gradient(#eef2f7,#dfe5ee); }
   #vista canvas { display:block; }
   .aviso { position:absolute; right:10px; top:8px; max-width:55%; background:#d64545; color:#fff; border-radius:6px; padding:4px 8px; font-size:12.5px; font-weight:600; display:none; }
@@ -38,7 +36,7 @@
   .kpi b { display:block; font-size:20px; } .kpi small { color:var(--muted); }
   .desg { display:block; font-size:12px; color:var(--muted); }
   #tabla td.num, #tabla th.num { text-align:right; white-space:nowrap; } .dos .col_d { display:none; }
-  #tabla { display:block; overflow-x:auto; } #tabla td:first-child { min-width:150px; }
+  #tabla { display:block; overflow-x:auto; } #tabla td:first-child { min-width:150px; } #tabla td:last-child { white-space:nowrap; }
   .delta { font-size:12px; font-weight:600; } .mejor { color:var(--verde); } .peor { color:var(--rojo); }
   .graficas { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
   canvas.plot { width:100%; height:240px; }
@@ -53,9 +51,7 @@
 <body>
 <div class="app">
   <div class="card full">
-    <h1 id="titulo"></h1>
-    <p class="intro" id="intro"></p>
-    <div class="pregunta" id="pregunta"></div>
+    <h1 id="titulo" style="margin:0"></h1>
   </div>
 
   <div class="card">
@@ -71,8 +67,6 @@
   <div class="card">
     <h2>Lo que está fijado</h2>
     <div class="fijo" id="fijo"></div>
-    <h2 id="h_dec">Decisiones para comparar</h2>
-    <div class="fila" id="decisiones" style="margin-bottom:12px"></div>
     <h2>Tus decisiones</h2>
     <div id="controles"></div>
     <div class="fila"><button class="prim" id="b_pin">Guardar para comparar</button><button id="b_reset">Restablecer</button></div>
@@ -83,8 +77,8 @@
     <div class="card"><h2 id="g2_t"></h2><div class="fila vista" id="g2_vista">Mostrar: <button class="dec on" data-v="total">Total</button><button class="dec" data-v="mov">Solo moviéndose</button><button class="dec" data-v="ambas">Las dos</button></div><canvas class="plot" id="g2"></canvas><div class="leyenda" id="g2_l"></div></div>
   </div>
   <div class="card full"><h2>Comparación <button class="copiar" id="b_copiar">Copiar tabla para mis notas</button></h2>
-    <table id="tabla"><thead><tr><th>Decisión</th><th class="num" id="th_e">Energía por pieza</th><th class="num">vs. primera</th><th class="num col_d">Moviéndose</th><th class="num col_d">Esperando</th><th class="num">Pico</th><th></th></tr></thead><tbody></tbody></table>
-    <div class="ayuda" id="tabla_vacia">Pulsa las decisiones de arriba o guarda la tuya con «Guardar para comparar» para verlas aquí.</div></div>
+    <table id="tabla"><thead><tr><th>Decisión</th><th class="num" id="th_e">Energía por pieza</th><th class="num">vs. ref.</th><th class="num col_d">Moviéndose</th><th class="num col_d">vs. ref.</th><th class="num col_d">Esperando</th><th class="num col_d">vs. ref.</th><th class="num">Pico</th><th class="num">vs. ref.</th><th class="sin_copia">Referencia</th><th class="sin_copia"></th></tr></thead><tbody></tbody></table>
+    <div class="ayuda" id="tabla_vacia">Configura el robot y pulsa «Guardar para comparar» para verlo aquí. Marca cualquier fila como referencia: se pone la primera y las demás se comparan con ella.</div></div>
 </div>
 
 <script>window.ESCENARIO = {"titulo": "Lab 3 · Un muelle que almacena energía", "intro": "Ahora el robot <b>pinta un panel</b>: sube y baja sin parar. Un muelle en la articulación puede guardar la energía al frenar y devolverla al arrancar, como un péndulo. Está sintonizado para el ritmo nominal (pasadas de 0,8 s). Luego la planta decide ir más despacio…", "pregunta": "El muelle ahorra al ritmo nominal. Si la planta reduce el ritmo «para ahorrar», ¿qué pasa?", "tipo": "vaiven", "muelleNominal": 0.8, "tmovMin": 0.4, "tmovMax": 2.0, "inicial": {"tmov": 0.8, "muelle": false}, "controles": ["muelle", "tmov"], "grafica": "muelle_ritmo", "decisiones": [{"nombre": "Sin muelle, ritmo nominal", "valores": {"muelle": false, "tmov": 0.8}}, {"nombre": "Con muelle, ritmo nominal", "valores": {"muelle": true, "tmov": 0.8}}, {"nombre": "Sin muelle, planta lenta (1,6 s)", "valores": {"muelle": false, "tmov": 1.6}}, {"nombre": "Con muelle, planta lenta (1,6 s)", "valores": {"muelle": true, "tmov": 1.6}}], "id": "lab3"};</script>
@@ -187,7 +181,7 @@ const $ = id => document.getElementById(id);
 const BASE = { tipo:ESC.tipo || "pick_place", tmov:0.8, tesp:0.4, modo:"motor", material:"aluminio", N:100, cp:0, k:0, reg:0,
                preposo:5, muelle:false, desfase:0, bus:false, cadencia:null };
 const INICIAL = {...BASE, ...(ESC.fijo || {}), ...(ESC.inicial || {})};
-let S = {...INICIAL}, R = null, guardados = [], decActiva = null;
+let S = {...INICIAL}, R = null, guardados = [], decActiva = null, refIdx = 0;
 const COLS = ["#3b6fb6","#e8833a","#3f9a5b","#d64545","#8a63b8","#2a9d9a","#b07a2a"];
 const CADENCIAS = { lenta:{tmov:1.5, tesp:3.0, nombre:"lenta: 1 pieza cada 9 s"}, rapida:{tmov:0.35, tesp:0.2, nombre:"rápida: 1 pieza cada 1,1 s"} };
 
@@ -269,24 +263,13 @@ function textoFijo() {
   return f.join(" · ");
 }
 document.querySelectorAll("#g2_vista button").forEach(b => b.onclick = () => { VISTA = b.dataset.v; dibujarG2(); });
-$("b_copiar").onclick = e => { if (!guardados.length) { alert("La tabla está vacía: guarda primero alguna decisión o pulsa Comparar todas."); return; }
+$("b_copiar").onclick = e => { if (!guardados.length) { alert("La tabla está vacía: guarda primero alguna decisión con «Guardar para comparar»."); return; }
   copiarTexto("**" + ESC.titulo + "**\n\n" + tablaMarkdown($("tabla")), e.currentTarget); };
-function construirDecisiones() {
-  const cont = $("decisiones"); cont.innerHTML = "";
-  if (!ESC.decisiones || !ESC.decisiones.length) { $("h_dec").style.display = cont.style.display = "none"; return; }
-  ESC.decisiones.forEach((dc, i) => { const b = document.createElement("button"); b.className = "dec"; b.textContent = dc.nombre;
-    b.onclick = () => { S = {...S, ...dc.valores}; decActiva = i; escribir(); actualizar(); fijarComparacion(nombreDec(dc)); }; cont.appendChild(b); });
-  const todas = document.createElement("button"); todas.textContent = "Comparar todas";
-  todas.onclick = () => { const base = {...S}; ESC.decisiones.forEach(dc => { S = {...base, ...dc.valores}; fijarComparacion(nombreDec(dc), false); });
-    S = {...base, ...ESC.decisiones[0].valores}; decActiva = 0; escribir(); actualizar(); };
-  cont.appendChild(todas);
-}
-function nombreDec(dc) {   // añade el valor de los controles que la decisión no fija (p. ej. forma de esperar)
-  const extra = ESC.controles.filter(id => !(DEF[id].campo in dc.valores)).map(id => { const c = DEF[id], v = S[c.campo];
+function nombreActual() {   // describe la configuración con los valores de los controles
+  return ESC.controles.map(id => { const c = DEF[id], v = S[c.campo];
     if (c.tipo === "select") { const o = c.ops.find(o => String(o[0]) === String(v)); return o ? o[1] : v; }
-    if (c.tipo === "check") return (v ? "" : "sin ") + c.lbl.toLowerCase();
-    return c.fmt(v); });
-  return dc.nombre + (extra.length ? " · " + extra.join(" · ") : "");
+    if (c.tipo === "check") return (v ? "con " : "sin ") + c.lbl.toLowerCase();
+    const t = c.fmt(v); return /^[0-9−+-]/.test(t) ? c.lbl.toLowerCase() + ": " + t : t; }).join(" · ") || "Configuración inicial";
 }
 function fijarComparacion(nombre, refrescar = true) {
   const r = calcular(S);
@@ -302,11 +285,10 @@ function fmtE(x) { return x >= 100 ? x.toFixed(0) + " J" : x.toFixed(1) + " J"; 
 function actualizar() {
   R = calcular(S);
   for (const id of ESC.controles) { const c = DEF[id]; if (c.tipo === "range") $("v_" + id).textContent = c.fmt(S[c.campo]); }
-  document.querySelectorAll("#decisiones button.dec").forEach((b, i) => b.classList.toggle("on", i === decActiva));
   $("k_e_lbl").textContent = porPieza(); $("th_e").textContent = porPieza();
   $("k_e").textContent = fmtE(R.E);
   $("k_desg").textContent = R.Emov == null ? "" : R.Eesp > 0.05 ? `moviéndose ${fmtE(R.Emov)} · esperando ${fmtE(R.Eesp)}` : "todo en movimiento";
-  const ref = guardados.length ? guardados[0].E : null;
+  const ref = guardados.length ? guardados[refIdx].E : null;
   if (ref) { const p = 100*(R.E/ref - 1); $("d_e").textContent = `${p >= 0 ? "+" : ""}${p.toFixed(0)} % vs. la referencia de la tabla`; $("d_e").className = "delta " + (p < -0.5 ? "mejor" : p > 0.5 ? "peor" : ""); }
   else $("d_e").textContent = "";
   $("k_h").textContent = (R.E/R.periodo*3600/3600).toFixed(1) + " Wh";
@@ -315,20 +297,34 @@ function actualizar() {
   $("k_t").textContent = R.periodo.toFixed(2) + " s";
   const lim = limites(R.d, R.tarea);
   $("aviso").style.display = lim.ok ? "none" : "block";
-  if (!lim.ok) $("aviso").textContent = `⚠ Un UR5e no puede hacer esto: pide ${Math.round(lim.vmax*180/Math.PI)} °/s y ${Math.round(lim.pmax)} N·m (máx. 180 °/s y 150 N·m)`;
+  if (!lim.ok) $("aviso").textContent = `Un UR5e no puede hacer esto: pide ${Math.round(lim.vmax*180/Math.PI)} °/s y ${Math.round(lim.pmax)} N·m (máx. 180 °/s y 150 N·m)`;
   escena.actualizar(); pintarTabla(); dibujarG1(); dibujarG2();
+}
+function pct(x, ref) {   // variación frente a la referencia, como texto y clase de color
+  if (x == null || ref == null || Math.abs(ref) < 0.05) return ["–", ""];
+  const p = 100*(x/ref - 1);
+  return [(p >= 0 ? "+" : "−") + Math.abs(p).toFixed(0) + " %", p < -0.5 ? "mejor" : p > 0.5 ? "peor" : ""];
 }
 function pintarTabla() {
   document.body.classList.toggle("dos", !!ESC.dosRobots);
   const tb = $("tabla").querySelector("tbody"); tb.innerHTML = ""; $("tabla_vacia").style.display = guardados.length ? "none" : "";
-  guardados.forEach((g, i) => { const p = 100*(g.E/guardados[0].E - 1), tr = document.createElement("tr");
-    tr.innerHTML = `<td><span class="chip" style="background:${COLS[i % COLS.length]}"></span>${g.nombre}</td><td class="num">${fmtE(g.E)}</td>
-      <td class="num ${p < -0.5 ? "mejor" : p > 0.5 ? "peor" : ""}">${i ? (p >= 0 ? "+" : "") + p.toFixed(0) + " %" : "referencia"}</td>
-      <td class="num col_d">${g.Emov == null ? "–" : fmtE(g.Emov)}</td><td class="num col_d">${g.Emov == null ? "–" : fmtE(g.Eesp)}</td>
-      <td class="num">${g.pico.toFixed(0)} W</td>
-      <td><button data-i="${i}" title="Ver esta">↺</button> <button data-x="${i}" title="Quitar">✕</button></td>`; tb.appendChild(tr); });
+  if (refIdx >= guardados.length) refIdx = 0;
+  const orden = guardados.map((g, i) => i).sort((a, b) => (b === refIdx) - (a === refIdx));   // la referencia, arriba
+  const ref = guardados[refIdx];
+  orden.forEach(i => { const g = guardados[i], esRef = i === refIdx, tr = document.createElement("tr");
+    const celda = (x, xr, fmt, cls = "") => { const [t, c] = esRef ? ["referencia", ""] : pct(x, xr);
+      return `<td class="num ${cls}">${x == null ? "–" : fmt(x)}</td><td class="num ${cls} ${c}">${t}</td>`; };
+    tr.innerHTML = `<td><span class="chip" style="background:${COLS[i % COLS.length]}"></span>${esRef ? "<b>" + g.nombre + "</b>" : g.nombre}</td>`
+      + celda(g.E, ref.E, fmtE)
+      + celda(g.Emov, ref.Emov, fmtE, "col_d") + celda(g.Eesp, ref.Eesp, fmtE, "col_d")
+      + celda(g.pico, ref.pico, x => x.toFixed(0) + " W")
+      + `<td class="sin_copia" style="text-align:center"><input type="radio" name="ref" data-r="${i}" ${esRef ? "checked" : ""} title="Usar como referencia"></td>`
+      + `<td class="sin_copia"><button data-i="${i}" title="Ver esta">Ver</button> <button data-x="${i}" title="Quitar">Quitar</button></td>`;
+    tb.appendChild(tr); });
+  tb.querySelectorAll("input[data-r]").forEach(b => b.onchange = () => { refIdx = +b.dataset.r; actualizar(); });
   tb.querySelectorAll("button[data-i]").forEach(b => b.onclick = () => { S = {...guardados[+b.dataset.i].S}; decActiva = null; escribir(); actualizar(); });
-  tb.querySelectorAll("button[data-x]").forEach(b => b.onclick = () => { guardados.splice(+b.dataset.x, 1); actualizar(); });
+  tb.querySelectorAll("button[data-x]").forEach(b => b.onclick = () => { const x = +b.dataset.x; guardados.splice(x, 1);
+    if (x < refIdx) refIdx--; else if (x === refIdx) refIdx = 0; actualizar(); });
 }
 
 // ============================================================== gráficas
@@ -547,7 +543,7 @@ const escena = (() => {
       let lo = 0, hi = Rr.t.length-1; while (hi - lo > 1) { const m = (lo+hi) >> 1; if (Rr.t[m] <= tc) lo = m; else hi = m; }
       const th = Rr.th[lo]; brazo.rotation.z = th; if (!ESUR) ponMuelle(th, d.k);
       if (urJ) { urJ.brazoUR.rotation.z = -th; urJ.m1.rotation.z = POSE.m1; urJ.m2.rotation.z = POSE.m2; urJ.m3.rotation.z = POSE.m3; }
-      if (s.tipo !== "pick_place") return "🎨 Pintando";
+      if (s.tipo !== "pick_place") return "Pintando";
       const fase = Rr.car[lo], lleva = fase === 1 || fase === 2, per = Rr.periodo;
       pieza.visible = lleva; if (lleva) pieza.position.set((LR + 0.065)*Math.cos(th), HE + (LR + 0.065)*Math.sin(th), 0);
       const i0 = Rr.car.indexOf(0), tVuelta = Rr.t[i0];
@@ -555,7 +551,7 @@ const escena = (() => {
       dejadas.forEach((o, i) => { o.visible = !(lleva && i === 0); o.position.set(xT + 0.02, yEst + 0.035, (i + av)*0.28); });
       sig.visible = !lleva; sig.position.set(xT, yCinta + 0.035, 0.75*(1 - (lleva ? 0 : Math.min(1, 1.6*av))));
       const modo = {motor:"el motor sujeta", freno:"con freno", dormir:"freno + controlador dormido"}[s.modo];
-      return fase === 1 ? "🔼 Subiendo la pieza" : fase === 2 ? `⏸ Arriba con la pieza (${modo})` : fase === 0 ? "🔽 Volviendo vacío" : `⏸ Esperando la siguiente (${modo})`;
+      return fase === 1 ? "Subiendo la pieza" : fase === 2 ? `Arriba con la pieza (${modo})` : fase === 0 ? "Volviendo vacío" : `Esperando la siguiente (${modo})`;
     }
     return {config, pose};
   }
@@ -589,11 +585,11 @@ const escena = (() => {
 })();
 
 // ============================================================== arranque
-$("titulo").textContent = ESC.titulo; $("intro").innerHTML = ESC.intro; $("pregunta").innerHTML = "🤔 " + ESC.pregunta;
+$("titulo").textContent = ESC.titulo;
 $("fijo").innerHTML = textoFijo();
-construirControles(); construirDecisiones(); escribir();
-$("b_pin").onclick = () => { fijarComparacion("Mi decisión " + (guardados.filter(g => g.nombre.startsWith("Mi decisión")).length + 1)); };
-$("b_reset").onclick = () => { S = {...INICIAL}; decActiva = null; guardados = []; escribir(); actualizar(); };
+construirControles(); escribir();
+$("b_pin").onclick = () => fijarComparacion(nombreActual());
+$("b_reset").onclick = () => { S = {...INICIAL}; decActiva = null; guardados = []; refIdx = 0; escribir(); actualizar(); };
 window.addEventListener("resize", () => { dibujarG1(); dibujarG2(); });
 actualizar();
 </script>
@@ -629,7 +625,7 @@ actualizar();
 window.tablaMarkdown = function (tabla) {
   const visible = el => el && getComputedStyle(el).display !== "none";
   const ths = [...tabla.querySelectorAll("thead th")];
-  const cols = ths.map((th, i) => i).filter(i => visible(ths[i]) && ths[i].textContent.trim());
+  const cols = ths.map((th, i) => i).filter(i => visible(ths[i]) && ths[i].textContent.trim() && !ths[i].classList.contains("sin_copia"));
   const limpia = t => t.replace(/[↺✕▲▼]/g, "").replace(/\s+/g, " ").replace(/\|/g, "/").trim();
   const filas = [...tabla.querySelectorAll("tbody tr")].map(tr => { const tds = [...tr.children];
     return "| " + cols.map(i => limpia(tds[i] ? tds[i].textContent : "")).join(" | ") + " |"; });

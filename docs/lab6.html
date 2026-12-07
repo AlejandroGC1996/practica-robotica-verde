@@ -359,7 +359,7 @@ recalcular(); requestAnimationFrame(bucle);
 window.tablaMarkdown = function (tabla) {
   const visible = el => el && getComputedStyle(el).display !== "none";
   const ths = [...tabla.querySelectorAll("thead th")];
-  const cols = ths.map((th, i) => i).filter(i => visible(ths[i]) && ths[i].textContent.trim());
+  const cols = ths.map((th, i) => i).filter(i => visible(ths[i]) && ths[i].textContent.trim() && !ths[i].classList.contains("sin_copia"));
   const limpia = t => t.replace(/[↺✕▲▼]/g, "").replace(/\s+/g, " ").replace(/\|/g, "/").trim();
   const filas = [...tabla.querySelectorAll("tbody tr")].map(tr => { const tds = [...tr.children];
     return "| " + cols.map(i => limpia(tds[i] ? tds[i].textContent : "")).join(" | ") + " |"; });
