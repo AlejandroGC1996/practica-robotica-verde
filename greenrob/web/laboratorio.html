@@ -75,9 +75,10 @@
   <div class="graficas full">
     <div class="card"><h2 id="g1_t">Potencia que toma de la red durante un ciclo</h2><canvas class="plot" id="g1"></canvas><div class="leyenda" id="g1_l"></div></div>
     <div class="card"><h2 id="g2_t"></h2><div class="fila vista" id="g2_vista">Mostrar: <button class="dec on" data-v="total">Total</button><button class="dec" data-v="mov">Solo moviéndose</button><button class="dec" data-v="ambas">Las dos</button></div><canvas class="plot" id="g2"></canvas><div class="leyenda" id="g2_l"></div></div>
+    <div class="card" id="g3_card" style="display:none"><h2 id="g3_t"></h2><canvas class="plot" id="g3"></canvas><div class="leyenda" id="g3_l"></div></div>
   </div>
   <div class="card full"><h2>Comparación <button class="copiar" id="b_copiar">Copiar tabla para mis notas</button></h2>
-    <table id="tabla"><thead><tr><th>Decisión</th><th class="num" id="th_e">Energía por pieza</th><th class="num">vs. ref.</th><th class="num col_d">Moviéndose</th><th class="num col_d">vs. ref.</th><th class="num col_d">Esperando</th><th class="num col_d">vs. ref.</th><th class="num">Pico</th><th class="num">vs. ref.</th><th class="sin_copia">Referencia</th><th class="sin_copia"></th></tr></thead><tbody></tbody></table>
+    <table id="tabla"><thead><tr><th>Decisión</th><th class="num" id="th_e">Energía por pieza</th><th class="num">vs. ref.</th><th class="num col_d">Moviéndose</th><th class="num col_d">vs. ref.</th><th class="num col_d">Esperando</th><th class="num col_d">vs. ref.</th><th class="num">Pico</th><th class="num">vs. ref.</th><th class="num">Por hora</th><th class="num">vs. ref.</th><th class="sin_copia">Referencia</th><th class="sin_copia"></th></tr></thead><tbody></tbody></table>
     <div class="ayuda" id="tabla_vacia">Configura el robot y pulsa «Guardar para comparar» para verlo aquí. Marca cualquier fila como referencia: se pone la primera y las demás se comparan con ella.</div></div>
 </div>
 
@@ -97,7 +98,8 @@ const G = 9.81;
 const MATERIALES = { acero:{masa:6.0, color:0x7b8594, nombre:"Acero"}, aluminio:{masa:3.0, color:0xc9d1dc, nombre:"Aluminio"},
                      fibra_carbono:{masa:1.6, color:0x2b2f36, nombre:"Fibra de carbono"} };
 const MOTOR = { J_motor:1e-4, k_t:0.1, R:1.0, b_motor:2e-5, P_dormido:1.0 };
-const L = 0.5, CARGA = 2.0, LC = 0.2, AMPLITUD = 120;
+const L = 0.5, LC = 0.2, AMPLITUD = 120;
+let CARGA = 2.0;   // kg de la pieza; el caso 4 deja elegirla (derivados la fija antes de cada cálculo)
 // UR5e con el brazo extendido y solo el hombro moviéndose (masas y centros de masa de Universal Robots;
 // motor y reductora estimados). Igual que UR5E en greenrob/brazo.py.
 const UR = {masa:13.939, inercia:3.8153745209266665, momento:6.091378199999999, radio:0.9172, parMax:150, velMax:Math.PI,
@@ -118,6 +120,28 @@ function potencia(d, th, w, a, carga) {
 }
 const neta = (reg, P) => P > 0 ? P : reg * P;
 function trapz(y, x) { let s = 0; for (let i = 1; i < x.length; i++) s += (x[i]-x[i-1])*(y[i]+y[i-1])/2; return s; }
+// Recuperación propia: lo que se frena (× reg) se guarda en condensadores del bus de continua y su gestor lo suelta
+// solo cuando la demanda pasa de un umbral (recorte de picos). El umbral se elige para gastar en cada ciclo justo lo
+// guardado. Aproximación: régimen periódico y condensador suficiente. Devuelve lo que se toma de la red.
+function recortar(P, tt, reg) {
+  const pos = P.map(p => Math.max(p, 0)), Erec = reg * trapz(P.map(p => Math.max(-p, 0)), tt);
+  if (Erec <= 0) return pos;
+  const sobre = h => trapz(pos.map(p => Math.max(p - h, 0)), tt);
+  if (sobre(0) <= Erec) return pos.map(() => 0);
+  let lo = 0, hi = Math.max(...pos);
+  for (let k = 0; k < 50; k++) { const m = (lo + hi)/2; if (sobre(m) > Erec) lo = m; else hi = m; }
+  return pos.map(p => Math.min(p, hi));
+}
+const F_TRAP = 0.2;   // perfil trapezoidal: acelera el primer 20 % y frena el último 20 %
+function perfilMov(x, T, dd, perfil) {   // ángulo recorrido, velocidad y aceleración en el instante x de un movimiento de duración T
+  if (perfil === "trapecio") {
+    const tf = F_TRAP*T, v = dd/(T - tf), ac = v/tf;
+    if (x < tf) return [ac*x*x/2, ac*x, ac];
+    if (x > T - tf) { const r = T - x; return [dd - ac*r*r/2, ac*r, -ac]; }
+    return [ac*tf*tf/2 + v*(x - tf), v, 0];
+  }
+  const u = x/T; return [dd*(10*u**3 - 15*u**4 + 6*u**5), dd/T*(30*u**2 - 60*u**3 + 30*u**4), dd/T**2*(60*u - 180*u**2 + 120*u**3)];
+}
 function simular(d, t, n = 300) {
   const A = (t.amp || AMPLITUD)*Math.PI/180/2, trozos = [], Prep = d.preposo;
   if (t.tipo === "vaiven") {
@@ -128,8 +152,7 @@ function simular(d, t, n = 300) {
   } else {
     for (const [th0, th1, carga] of [[-A, A, CARGA], [A, -A, 0]]) {
       const z = {tt:[], th:[], P:[], Pc:[], car:[], mov:true}, dd = th1-th0, T = t.tmov;
-      for (let i = 0; i < n; i++) { const x = T*i/(n-1), u = x/T;
-        const q = th0 + dd*(10*u**3 - 15*u**4 + 6*u**5), w = dd/T*(30*u**2 - 60*u**3 + 30*u**4), a = dd/T**2*(60*u - 180*u**2 + 120*u**3);
+      for (let i = 0; i < n; i++) { const x = T*i/(n-1), [dq, w, a] = perfilMov(x, T, dd, t.perfil), q = th0 + dq;
         z.tt.push(x); z.th.push(q); z.P.push(potencia(d, q, w, a, carga)); z.Pc.push(Prep); z.car.push(carga > 0 ? 1 : 0); }
       trozos.push(z);
       if (t.tesp > 0) {
@@ -145,8 +168,8 @@ function simular(d, t, n = 300) {
   for (const z of trozos) {
     const Ez = trapz(z.P.map((p, i) => neta(d.reg, p) + z.Pc[i]), z.tt), dz = z.tt[z.tt.length-1];
     if (z.mov) { R.Emov += Ez; R.tmov += dz; } else { R.Eesp += Ez; R.tesp += dz; } for (let i = 0; i < z.tt.length; i++) { R.t.push(z.tt[i]+T0); R.th.push(z.th[i]); R.P.push(z.P[i]); R.Pc.push(z.Pc[i]); R.car.push(z.car[i]); } T0 += z.tt[z.tt.length-1]; }
-  R.Pn = R.P.map(p => neta(d.reg, p)); R.tot = R.Pn.map((p, i) => p + R.Pc[i]);
-  R.Emotor = trapz(R.Pn, R.t); R.Ectrl = trapz(R.Pc, R.t); R.E = R.Emotor + R.Ectrl; R.periodo = T0;
+  R.Pn = recortar(R.P, R.t, d.reg); R.tot = R.Pn.map((p, i) => p + R.Pc[i]);
+  R.Emotor = trapz(R.P.map(p => neta(d.reg, p)), R.t); R.Ectrl = trapz(R.Pc, R.t); R.E = R.Emotor + R.Ectrl; R.periodo = T0;
   R.pico = Math.max(...R.tot);
   return R;
 }
@@ -157,19 +180,21 @@ function simularDos(d, t, desfase, bus) {
     const f = (x - R1.t[lo]) / Math.max(R1.t[hi]-R1.t[lo], 1e-12); return R1.P[lo] + f*(R1.P[hi]-R1.P[lo]); };
   for (let i = 0; i < M; i++) { const x = T*i/(M-1); tt.push(x); P1.push(interp(x)); P2.push(interp(((x - desfase*T) % T + T) % T)); }
   const Pc = 2*d.preposo;
-  let red;
-  if (bus) red = P1.map((p, i) => neta(d.reg, p + P2[i]) + Pc);
-  else red = P1.map((p, i) => neta(d.reg, p) + neta(d.reg, P2[i]) + Pc);
+  let red, G1 = null, G2 = null;
+  if (bus) red = recortar(P1.map((p, i) => p + P2[i]), tt, d.reg).map(p => p + Pc);
+  else { G1 = recortar(P1, tt, d.reg); G2 = recortar(P2, tt, d.reg); red = G1.map((p, i) => p + G2[i] + Pc); }
+  const bruto = P1.map((p, i) => Math.max(p, 0) + Math.max(P2[i], 0) + Pc);   // sin compartir ni recuperar
   const E = trapz(red, tt);
-  return {t:tt, P1, P2, red, E, periodo:T, pico:Math.max(...red), R1, Emov:null, Eesp:null};
+  return {t:tt, P1, P2, G1, G2, red, bruto, E, periodo:T, pico:Math.max(...red), R1, Emov:null, Eesp:null};
 }
 function muelleSintonizado(d, tmov) { const om = 2*Math.PI/(2*tmov); return (inercia(d) + CARGA*radio(d)**2 + motorDe(d).J_motor*d.N*d.N) * om*om; }
 const contrapesoEquilibrado = d => momento(d) / LC;
+const contrapesoConPieza = d => (momento(d) + CARGA*radio(d)) / LC;   // brazo + pieza en el extremo
 function limites(d, t) {   // velocidad (rad/s) y par (N·m) máximos que pide la tarea en la articulación
   const A = (t.amp || AMPLITUD)*Math.PI/180; let vmax = 0, pmax = 0;
   for (let i = 0; i <= 200; i++) { let th, w, a;
     if (t.tipo === "vaiven") { const om = Math.PI/t.tmov, x = 2*t.tmov*i/200; th = -A/2*Math.cos(om*x); w = A/2*om*Math.sin(om*x); a = A/2*om*om*Math.cos(om*x); }
-    else { const u = i/200, T = t.tmov; th = -A/2 + A*(10*u**3-15*u**4+6*u**5); w = A/T*(30*u**2-60*u**3+30*u**4); a = A/T**2*(60*u-180*u**2+120*u**3); }
+    else { const T = t.tmov, r = perfilMov(T*i/200, T, A, t.perfil); th = -A/2 + r[0]; w = r[1]; a = r[2]; }
     vmax = Math.max(vmax, Math.abs(w)); pmax = Math.max(pmax, Math.abs(parArticulacion(d, th, a, CARGA))); }
   return {vmax, pmax, ok: !esUR(d) || (vmax <= UR.velMax + 1e-9 && pmax <= UR.parMax + 1e-9)};
 }
@@ -178,20 +203,30 @@ window.greenrob = { simular, simularDos, muelleSintonizado, contrapesoEquilibrad
 // ============================================================== estado
 const $ = id => document.getElementById(id);
 const BASE = { tipo:ESC.tipo || "pick_place", tmov:0.8, tesp:0.4, modo:"motor", material:"aluminio", N:100, cp:0, k:0, reg:0,
-               preposo:5, muelle:false, desfase:0, bus:false, cadencia:null };
+               preposo:5, muelle:false, desfase:0, bus:false, perfil:"suave", cadencia:null, pieza:2.0, ventana:null };
 const INICIAL = {...BASE, ...(ESC.fijo || {}), ...(ESC.inicial || {})};
 let S = {...INICIAL}, R = null, guardados = [], decActiva = null, refIdx = 0;
 const COLS = ["#3b6fb6","#e8833a","#3f9a5b","#d64545","#8a63b8","#2a9d9a","#b07a2a"];
-const CADENCIAS = { lenta:{tmov:1.5, tesp:3.0, nombre:"lenta: 1 pieza cada 9 s"}, rapida:{tmov:0.35, tesp:0.2, nombre:"rápida: 1 pieza cada 1,1 s"} };
+// Cadencia continua (piezas por minuto). Extremos: 1 pieza cada 9 s (movimientos de 1,5 s) y cada 1,1 s (0,35 s);
+// entre ellos el tiempo de movimiento se interpola en escala logarítmica y el resto del ciclo es espera.
+const CAD = { lenta:{ppm:60/9, tmov:1.5}, rapida:{ppm:60/1.1, tmov:0.35} };
+function ritmoCadencia(ppm) {
+  const T = 60/ppm, f = Math.log(T/1.1)/Math.log(9/1.1);
+  const tmov = Math.exp(Math.log(CAD.rapida.tmov) + f*(Math.log(CAD.lenta.tmov) - Math.log(CAD.rapida.tmov)));
+  return { tmov, tesp:Math.max(0, T/2 - tmov) };
+}
 
+const ventanaDe = s => s.ventana || ESC.ventana || null;   // segundos entre pieza y pieza (null: sin cadencia fija)
 function derivados(s) {   // aplica las reglas del escenario
   const o = {...s};
-  if (ESC.ventana) { o.tesp = Math.max(0, ESC.ventana/2 - o.tmov); }           // cadencia fija: lo que no es movimiento es espera
-  if (o.cadencia && CADENCIAS[o.cadencia]) { o.tmov = CADENCIAS[o.cadencia].tmov; o.tesp = CADENCIAS[o.cadencia].tesp; }
+  const V = ventanaDe(o);
+  if (V) { o.tmov = Math.min(o.tmov, V/2); o.tesp = Math.max(0, V/2 - o.tmov); }   // cadencia fija: lo que no es movimiento es espera
+  CARGA = o.pieza || 2.0;
+  if (o.cadencia) { const r = ritmoCadencia(o.cadencia); o.tmov = r.tmov; o.tesp = r.tesp; }
   if (o.tipo === "vaiven") o.tesp = 0;
   const d = { material:o.material, N:ESC.robot === "ur5e" ? UR.N : o.N, contrapeso:o.cp, k:o.k, reg:o.reg, preposo:o.preposo, robot:ESC.robot || "generico" };
-  if (ESC.muelleNominal) d.k = o.muelle ? muelleSintonizado(d, ESC.muelleNominal) : 0;
-  return { s:o, d, t:{ tipo:o.tipo, tmov:o.tmov, tesp:o.tesp, modo:o.modo, amp:ESC.amplitud || AMPLITUD } };
+  if (ESC.muelleNominal && ESC.controles.includes("muelle")) d.k = o.muelle ? muelleSintonizado(d, ESC.muelleNominal) : 0;
+  return { s:o, d, t:{ tipo:o.tipo, tmov:o.tmov, tesp:o.tesp, modo:o.modo, perfil:o.perfil, amp:ESC.amplitud || AMPLITUD } };
 }
 function calcular(s) {
   const {s:o, d, t} = derivados(s);
@@ -204,26 +239,46 @@ const MODOS = {motor:"sujeta la posición con el motor", freno:"echa el freno (c
 const DEF = {
   tarea:   {tipo:"select", lbl:"Qué hace el robot", campo:"tipo", ops:[["pick_place","Subir piezas a la estantería"],["vaiven","Pintar un panel (vaivén)"]]},
   tmov:    {tipo:"range", lbl:() => ESC.tipo === "vaiven" ? "Duración de cada pasada" : "Tiempo de cada movimiento", campo:"tmov", min:() => ESC.tmovMin || 0.3,
-            max:() => ESC.ventana ? ESC.ventana/2 : (ESC.tmovMax || 3), paso:0.05, fmt:v => v.toFixed(2) + " s",
-            ayuda:() => ESC.ventana ? "Lo que sobra de la ventana hasta la siguiente pieza es espera." : ""},
+            max:() => ventanaDe(S) ? ventanaDe(S)/2 : (ESC.tmovMax || 3), paso:0.05, fmt:v => v.toFixed(2) + " s",
+            ayuda:() => ventanaDe(S) ? "Lo que sobra de la ventana hasta la siguiente pieza es espera." : ""},
   tesp:    {tipo:"range", lbl:"Espera en cada extremo", campo:"tesp", min:0, max:3, paso:0.05, fmt:v => v.toFixed(2) + " s"},
+  ventana: {tipo:"select", lbl:"La línea entrega", campo:"ventana", num:true, ops:[[3,"una pieza cada 3 s"],[6,"una pieza cada 6 s"]]},
+  pieza:   {tipo:"select", lbl:"Pieza", campo:"pieza", num:true, ops:[[0.5,"0,5 kg"],[2,"2 kg"],[5,"5 kg (carga máxima del UR5e)"]]},
   modo:    {tipo:"select", lbl:"Mientras espera…", campo:"modo", ops:Object.entries(MODOS)},
   preposo: {tipo:"select", lbl:"Controlador del robot (consumo encendido)", campo:"preposo", num:true,
             ops:[[5,"eficiente: 5 W"],[20,"normal: 20 W"],[40,"antiguo: 40 W"]], ayuda:"Dormido consume 1 W."},
-  material:{tipo:"select", lbl:"Material del brazo", campo:"material", ops:[["acero","Acero (6 kg)"],["aluminio","Aluminio (3 kg)"],["fibra_carbono","Fibra de carbono (1,6 kg)"]]},
+  material:{tipo:"select", lbl:"Material del brazo", campo:"material", ops:[["acero","Acero (6 kg · precio ×1)"],["aluminio","Aluminio (3 kg · precio ×1-1,5)"],["fibra_carbono","Fibra de carbono (1,6 kg · precio ×3-10)"]]},
   N:       {tipo:"range", lbl:"Reductora N", campo:"N", min:20, max:250, paso:5, fmt:v => "N = " + v,
             ayuda:"Vueltas del motor por cada vuelta del brazo. Más N: el motor necesita menos par, pero gira más rápido y su propia inercia cuenta N² veces."},
-  cadencia:{tipo:"select", lbl:"Cadencia de la línea", campo:"cadencia", ops:Object.entries(CADENCIAS).map(([k, v]) => [k, v.nombre])},
+  cadencia:{tipo:"range", lbl:"Cadencia de la línea", campo:"cadencia", min:6, max:55, paso:1,
+            fmt:v => { const r = ritmoCadencia(v); return `${v} piezas/min · movimientos de ${r.tmov.toFixed(2).replace(".", ",")} s`; },
+            ayuda:"A más cadencia, movimientos más rápidos y esperas más cortas."},
   cp:      {tipo:"range", lbl:"Contrapeso", campo:"cp", min:0, max:10, paso:0.25, fmt:v => v.toFixed(2) + " kg",
-            botones:[["Equilibrar el brazo", () => { S.cp = +contrapesoEquilibrado(derivados(S).d).toFixed(2); }], ["Quitar", () => { S.cp = 0; }]]},
-  k:       {tipo:"range", lbl:"Muelle en la articulación", campo:"k", min:0, max:250, paso:1, fmt:v => v ? Math.round(v) + " N·m/rad" : "sin muelle",
+            botones:[["Equilibrar el brazo", () => { S.cp = +contrapesoEquilibrado(derivados(S).d).toFixed(2); }],
+                     ["Equilibrar brazo y pieza", () => { S.cp = +contrapesoConPieza(derivados(S).d).toFixed(2); }],
+                     ["Término medio", () => { const d = derivados(S).d; S.cp = +((contrapesoEquilibrado(d) + contrapesoConPieza(d))/2).toFixed(2); }],
+                     ["Quitar", () => { S.cp = 0; }]],
+            ayuda:"Equilibrar el brazo: compensa solo su peso. Con la pieza: compensa también la pieza, que solo va cargada al subir."},
+  k:       {tipo:"range", lbl:"Rigidez del muelle de la articulación", campo:"k",
+            ayuda:"Par que hace el muelle por cada radián (57°) que gira el brazo desde la horizontal.", min:0, max:250, paso:1, fmt:v => v ? Math.round(v) + " N·m/rad" : "sin muelle",
             botones:[["Sintonizar al ritmo actual", () => { const {d, s} = derivados(S); S.k = Math.round(muelleSintonizado(d, s.tmov)); }], ["Quitar", () => { S.k = 0; }]]},
   muelle:  {tipo:"check", lbl:"Muelle sintonizado al ritmo nominal", campo:"muelle", ayuda:() => `Sintonizado para pasadas de ${ESC.muelleNominal} s.`},
-  reg:     {tipo:"range", lbl:"Energía de frenado recuperada", campo:"reg", min:0, max:1, paso:0.05, fmt:v => Math.round(v*100) + " %",
-            ayuda:"Con bus separado, cada robot solo puede devolver energía a la red con un equipo regenerativo."},
-  bus:     {tipo:"check", lbl:"Bus de continua común a los dos robots", campo:"bus", ayuda:"Lo que un robot frena lo puede usar el otro en ese instante."},
-  desfase: {tipo:"range", lbl:"Desfase del robot 2", campo:"desfase", min:0, max:0.95, paso:0.05, fmt:v => Math.round(v*100) + " % del ciclo"},
+  reg:     {tipo:"range", lbl:"Energía de frenado propia recuperada", campo:"reg", min:0, max:1, paso:0.05, fmt:v => Math.round(v*100) + " %",
+            ayuda:"Parte de lo que frena cada robot que se guarda en condensadores y se gasta en los momentos de más demanda: recorta los picos. Hay que comprar el equipo; no necesita bus común."},
+  bus:     {tipo:"check", lbl:"Bus de continua común a los dos robots", campo:"bus", ayuda:"Lo que un robot frena lo usa el otro en ese mismo instante. Solo hay que conectarlos: no necesita recuperador."},
+  perfil:  {tipo:"select", lbl:"Perfil de velocidad de cada movimiento", campo:"perfil",
+            ops:[["suave","Suave: arranca y para sin tirones"],["trapecio","Trapecio: acelera, velocidad constante y frena"]],
+            ayuda:"Con el trapecio, subir consume y bajar genera de forma casi constante durante todo el movimiento."},
+  desfase: {tipo:"range", lbl:"Desfase del robot 2", campo:"desfase", min:0, max:0.95, paso:0.01, fmt:v => Math.round(v*100) + " % del ciclo",
+            botones:[["Mínimo con bus común (antes del 50 %)", () => { S.bus = true; S.desfase = minimoBus(0.02, 0.5); }],
+                     ["Mínimo con bus común (después del 50 %)", () => { S.bus = true; S.desfase = minimoBus(0.5, 0.95); }]],
+            ayuda:"Los botones activan el bus común y buscan el desfase que menos gasta con la recuperación elegida."},
 };
+function minimoBus(lo, hi) {   // desfase (redondeado al 1 %) que minimiza la energía con bus común en [lo, hi]
+  let mejor = lo, Emin = Infinity;
+  for (let x = lo; x <= hi + 1e-9; x += 0.005) { const e = calcular({...S, bus:true, desfase:x}).E; if (e < Emin) { Emin = e; mejor = x; } }
+  return +mejor.toFixed(2);
+}
 function construirControles() {
   const cont = $("controles"); cont.innerHTML = "";
   for (const id of ESC.controles) {
@@ -237,14 +292,19 @@ function construirControles() {
     if (c.botones) inner += `<div class="fila" style="margin-top:4px">${c.botones.map((b, i) => `<button data-c="${id}" data-i="${i}">${b[0]}</button>`).join("")}</div>`;
     div.innerHTML = inner; cont.appendChild(div);
     const el = $("c_" + id);
-    el.addEventListener("input", () => { decActiva = null; leer(); actualizar(); });
+    el.addEventListener("input", () => { decActiva = null; leer(); refrescarRangos(); actualizar(); });
   }
   cont.querySelectorAll("button[data-c]").forEach(b => b.onclick = () => { DEF[b.dataset.c].botones[+b.dataset.i][1](); decActiva = null; escribir(); actualizar(); });
 }
+function refrescarRangos() {   // rangos que dependen de otros controles (p. ej. el tiempo de movimiento, de la ventana)
+  for (const id of ESC.controles) { const c = DEF[id], el = $("c_" + id); if (c.tipo !== "range") continue;
+    if (typeof c.max === "function") { el.max = c.max(); if (S[c.campo] > +el.max) S[c.campo] = +el.max; }
+    if (typeof c.min === "function") { el.min = c.min(); if (S[c.campo] < +el.min) S[c.campo] = +el.min; }
+    el.value = S[c.campo]; } }
 function leer() { for (const id of ESC.controles) { const c = DEF[id], el = $("c_" + id);
   S[c.campo] = c.tipo === "check" ? el.checked : (c.tipo === "range" || c.num) ? +el.value : el.value; } }
 function escribir() { for (const id of ESC.controles) { const c = DEF[id], el = $("c_" + id);
-  if (c.tipo === "check") el.checked = !!S[c.campo]; else el.value = S[c.campo]; } }
+  if (c.tipo === "check") el.checked = !!S[c.campo]; else el.value = S[c.campo]; } refrescarRangos(); }
 
 // ============================================================== textos fijos y decisiones
 function textoFijo() {
@@ -252,8 +312,8 @@ function textoFijo() {
   const {s, d} = derivados(INICIAL);
   if (ESC.dosRobots) f.push("Dos robots iguales en la misma línea, subiendo piezas sin esperas");
   else if (s.tipo === "vaiven") f.push("Tarea: pintar un panel (vaivén continuo con la pistola de 2 kg)");
-  else f.push("Tarea: subir piezas de 2 kg de la cinta a la estantería");
-  if (ESC.ventana) f.push(`Cadencia: <b>1 pieza cada ${ESC.ventana} s</b> (lo marca la línea)`);
+  else f.push(ESC.controles.includes("pieza") ? "Tarea: subir piezas de la cinta a la estantería" : "Tarea: subir piezas de 2 kg de la cinta a la estantería");
+  if (ESC.ventana && !ESC.controles.includes("ventana")) f.push(`Cadencia: <b>1 pieza cada ${ESC.ventana} s</b> (lo marca la línea)`);
   if (ESC.robot === "ur5e") f.push(`Robot <b>UR5e</b> con el brazo extendido: solo se mueve el hombro, ${ESC.amplitud || AMPLITUD}° de recorrido (máx. 180 °/s y 150 N·m)`);
   else { if (!ESC.controles.includes("material")) f.push(`Brazo de ${MATERIALES[s.material].nombre.toLowerCase()}`);
     if (!ESC.controles.includes("N")) f.push(`reductora N = ${s.N}`); }
@@ -265,10 +325,10 @@ document.querySelectorAll("#g2_vista button").forEach(b => b.onclick = () => { V
 $("b_copiar").onclick = e => { if (!guardados.length) { alert("La tabla está vacía: guarda primero alguna decisión con «Guardar para comparar»."); return; }
   copiarTexto("**" + ESC.titulo + "**\n\n" + tablaMarkdown($("tabla")), e.currentTarget); };
 function nombreActual() {   // describe la configuración con los valores de los controles
-  return ESC.controles.map(id => { const c = DEF[id], v = S[c.campo];
-    if (c.tipo === "select") { const o = c.ops.find(o => String(o[0]) === String(v)); return o ? o[1] : v; }
-    if (c.tipo === "check") return (v ? "con " : "sin ") + c.lbl.toLowerCase();
-    const t = c.fmt(v); return /^[0-9−+-]/.test(t) ? c.lbl.toLowerCase() + ": " + t : t; }).join(" · ") || "Configuración inicial";
+  return ESC.controles.map(id => { const c = DEF[id], v = S[c.campo], lbl = typeof c.lbl === "function" ? c.lbl() : c.lbl;
+    if (c.tipo === "select") { const o = c.ops.find(o => String(o[0]) === String(v)); return o ? o[1].replace(/ · precio[^)]*/, "") : v; }   // en la tabla, sin el precio
+    if (c.tipo === "check") return (v ? "con " : "sin ") + lbl.toLowerCase();
+    const t = c.fmt(v); return /^[0-9−+-]/.test(t) ? lbl.toLowerCase() + ": " + t : t; }).join(" · ") || "Configuración inicial";
 }
 function fijarComparacion(nombre, refrescar = true) {
   const r = calcular(S);
@@ -297,7 +357,7 @@ function actualizar() {
   const lim = limites(R.d, R.tarea);
   $("aviso").style.display = lim.ok ? "none" : "block";
   if (!lim.ok) $("aviso").textContent = `Un UR5e no puede hacer esto: pide ${Math.round(lim.vmax*180/Math.PI)} °/s y ${Math.round(lim.pmax)} N·m (máx. 180 °/s y 150 N·m)`;
-  escena.actualizar(); pintarTabla(); dibujarG1(); dibujarG2();
+  escena.actualizar(); pintarTabla(); dibujarG1(); dibujarG2(); dibujarG3();
 }
 function pct(x, ref) {   // variación frente a la referencia, como texto y clase de color
   if (x == null || ref == null || Math.abs(ref) < 0.05) return ["–", ""];
@@ -317,6 +377,7 @@ function pintarTabla() {
       + celda(g.E, ref.E, fmtE)
       + celda(g.Emov, ref.Emov, fmtE, "col_d") + celda(g.Eesp, ref.Eesp, fmtE, "col_d")
       + celda(g.pico, ref.pico, x => x.toFixed(0) + " W")
+      + celda(g.E/g.periodo, ref.E/ref.periodo, x => x.toFixed(1) + " Wh")   // J por ciclo / s por ciclo = W = Wh cada hora
       + `<td class="sin_copia" style="text-align:center"><input type="radio" name="ref" data-r="${i}" ${esRef ? "checked" : ""} title="Usar como referencia"></td>`
       + `<td class="sin_copia"><button data-i="${i}" title="Ver esta">Ver</button> <button data-x="${i}" title="Quitar">Quitar</button></td>`;
     tb.appendChild(tr); });
@@ -347,15 +408,20 @@ let cursorT = 0;
 function dibujarG1() {
   const {c, W, H} = prepara($("g1"));
   if (ESC.dosRobots) {
-    const tot = R.P1.map((p, i) => p + R.P2[i]);
-    const y0 = Math.min(...R.P1, ...tot)*1.1, y1 = Math.max(...R.P1, ...tot)*1.1;
-    const {X, Y} = ejes(c, W, H, 0, R.periodo, y0, y1, "tiempo (s)", "W (motores)");
-    linea(c, X, Y, R.t, R.P1, "#3b6fb6", 1.5); linea(c, X, Y, R.t, R.P2, "#e8833a", 1.5);
-    linea(c, X, Y, R.t, tot, "#1d2433", 2.2);
+    const y0 = Math.min(...R.P1)*1.1, y1 = Math.max(...R.bruto)*1.08;
+    const {X, Y} = ejes(c, W, H, 0, R.periodo, y0, y1, "tiempo (s)", "W");
+    c.beginPath(); R.t.forEach((t, i) => c.lineTo(X(t), Y(R.bruto[i]))); for (let i = R.t.length-1; i >= 0; i--) c.lineTo(X(R.t[i]), Y(R.red[i]));
+    c.fillStyle = "#3f9a5b55"; c.fill();                                   // lo que se ahorra compartiendo o recuperando
+    c.beginPath(); c.moveTo(X(0), Y(0)); R.t.forEach((t, i) => c.lineTo(X(t), Y(R.red[i]))); c.lineTo(X(R.periodo), Y(0)); c.fillStyle = "#1d243318"; c.fill();
+    linea(c, X, Y, R.t, R.P1, "#3b6fb6", 1.3, [4,3]); linea(c, X, Y, R.t, R.P2, "#e8833a", 1.3, [4,3]);
+    linea(c, X, Y, R.t, R.bruto, "#3f9a5b", 1.2);
+    linea(c, X, Y, R.t, R.red, "#1d2433", 2.2);
     c.strokeStyle = "#1d2433"; c.lineWidth = 1; c.beginPath(); c.moveTo(X(0), Y(0)); c.lineTo(X(R.periodo), Y(0)); c.stroke();
     const xc = X(cursorT % R.periodo); c.beginPath(); c.moveTo(xc, 16); c.lineTo(xc, H-32); c.stroke();
-    $("g1_t").textContent = "Potencia de los motores durante un ciclo";
-    $("g1_l").innerHTML = `<span><span class="chip" style="background:#3b6fb6"></span>robot 1</span><span><span class="chip" style="background:#e8833a"></span>robot 2</span><span><span class="chip" style="background:#1d2433"></span>suma (lo que vería un bus común)</span> · bajo el cero: frenando`;
+    $("g1_t").textContent = "Potencia durante un ciclo: lo que piden los motores y lo que se toma de la red";
+    $("g1_l").innerHTML = `<span style="color:#3b6fb6">- - - motor del robot 1</span><span style="color:#e8833a">- - - motor del robot 2</span> (bajo el cero: frenando)`
+      + `<span><span class="chip" style="background:#1d2433"></span>lo que se toma de la red (los dos robots)</span>`
+      + `<span><span class="chip" style="background:#3f9a5b"></span>lo que se ahorra frente a no compartir ni recuperar</span>`;
     return;
   }
   const y0 = Math.min(0, ...R.P)*1.05, y1 = Math.max(...R.tot, 10)*1.08;
@@ -387,6 +453,19 @@ function dibujarG2() {
     `<span><span class="chip" style="background:#d64545;border-radius:5px"></span>tu decisión</span>` + (g !== "contrapeso" ? " · puntos pequeños: mínimo de cada curva" : "") +
     (VISTA === "ambas" ? " · continua: total · discontinua: solo moviéndose" : "");
 }
+function dibujarG3() {   // caso 3: energía según la rigidez del muelle, para los ritmos extremos y el actual
+  $("g3_card").style.display = ESC.grafica2 === "muelle_k" ? "" : "none";
+  if (ESC.grafica2 !== "muelle_k") return;
+  const {c, W, H} = prepara($("g3")), kmax = DEF.k.max, xs = [];
+  for (let k = 0; k <= kmax + 1e-9; k += 2.5) xs.push(k);
+  const tmin = ESC.tmovMin || 0.4, tmax = ESC.tmovMax || 2.0, f = v => String(+v.toFixed(2)).replace(".", ",");
+  const series = [[tmin, COLS[1], `pasadas de ${f(tmin)} s`], [tmax, COLS[0], `pasadas de ${f(tmax)} s`], [S.tmov, "#1d2433", `tu ritmo: ${f(S.tmov)} s`]]
+    .map(([t, col, nombre]) => ({xs, ys:xs.map(k => calcular({...S, k, tmov:t}).E), col, nombre}));
+  dibujarSeries(c, W, H, "muelle_k", series, [[S.k, R.E]], "rigidez del muelle (N·m/rad) · 0 = sin muelle", "J");
+  $("g3_t").textContent = "Energía por ida y vuelta según la rigidez del muelle";
+  $("g3_l").innerHTML = series.map(s => `<span><span class="chip" style="background:${s.col}"></span>${s.nombre}</span>`).join("") +
+    `<span><span class="chip" style="background:#d64545;border-radius:5px"></span>tu decisión</span> · puntos pequeños: el mejor muelle para cada ritmo`;
+}
 const actual = () => R;
 function serieG2(campo) {
   const g = ESC.grafica, RR = actual();
@@ -394,7 +473,7 @@ function serieG2(campo) {
   const E = s => calcular(s)[campo];
   const R = {E: RR[campo]};
   if (g === "ritmo") {           // cadencia fija: energía según el tiempo de movimiento, para cada forma de esperar
-    const xs = []; for (let x = 0.3; x <= ESC.ventana/2 + 1e-9; x += 0.05) xs.push(+x.toFixed(2));
+    const xs = []; for (let x = 0.1; x <= ventanaDe(S)/2 + 1e-9; x += 0.05) xs.push(+x.toFixed(2));
     const modos = ESC.controles.includes("modo") ? ["motor","freno","dormir"] : [S.modo];
     series = modos.map((m, i) => ({xs, ys:xs.map(x => E({...S, tmov:x, modo:m})), col:COLS[i], nombre:MODOS[m]}));
     xa = S.tmov; ya = R.E; xl = "tiempo de cada movimiento (s) · a la derecha: más lento, menos espera"; titulo = "Energía por pieza según cómo repartes la ventana";
@@ -404,15 +483,19 @@ function serieG2(campo) {
     xa = S.N; ya = R.E; xl = "reductora N"; titulo = "Energía por pieza según material y reductora";
   } else if (g === "contrapeso") {
     const xs = []; for (let x = 0; x <= 10; x += 0.25) xs.push(x);
-    series = Object.entries(CADENCIAS).map(([k, v], i) => { const e0 = E({...S, cadencia:k, cp:0});
-      return {xs, ys:xs.map(x => 100*(E({...S, cadencia:k, cp:x})/e0 - 1)), col:[COLS[2], COLS[3]][i], nombre:"cadencia " + v.nombre}; });
+    const curva = (ppm, col, nombre) => { const e0 = E({...S, cadencia:ppm, cp:0});
+      return {xs, ys:xs.map(x => 100*(E({...S, cadencia:ppm, cp:x})/e0 - 1)), col, nombre}; };
+    series = [curva(6, COLS[2], "6 piezas/min"), curva(55, COLS[3], "55 piezas/min"), curva(S.cadencia, "#1d2433", `tu cadencia: ${S.cadencia} piezas/min`)];
     const e0 = E({...S, cp:0}); xa = S.cp; ya = 100*(R.E/e0 - 1); yl = "% vs. sin contrapeso"; xl = "contrapeso (kg)"; titulo = "Cuánto ahorra (−) o cuesta (+) el contrapeso";
   } else if (g === "muelle_ritmo") {
-    const xs = []; for (let x = 0.4; x <= 2.0 + 1e-9; x += 0.05) xs.push(+x.toFixed(2));
-    series = [false, true].map((m, i) => ({xs, ys:xs.map(x => E({...S, muelle:m, tmov:x})), col:[COLS[0], COLS[2]][i], nombre:m ? "con muelle" : "sin muelle"}));
+    const xs = []; for (let x = 0.2; x <= 2.0 + 1e-9; x += 0.025) xs.push(+x.toFixed(3));   // más allá del control (0,4 s), para ver la tendencia
+    const d0 = derivados(S).d;
+    series = [{xs, ys:xs.map(x => E({...S, k:0, tmov:x})), col:COLS[0], nombre:"sin muelle"},
+              {xs, ys:xs.map(x => E({...S, k:muelleSintonizado(d0, x), tmov:x})), col:COLS[2], dash:[5, 4], nombre:"muelle sintonizado a cada ritmo (lo mejor posible)"}];
+    if (S.k > 0) series.push({xs, ys:xs.map(x => E({...S, tmov:x})), col:"#1d2433", nombre:`tu muelle (${Math.round(S.k)} N·m/rad)`});
     xa = S.tmov; ya = R.E; xl = "duración de cada pasada (s) · a la derecha: la planta va más lenta"; titulo = "Energía por ida y vuelta según el ritmo de la planta";
   } else if (g === "bus") {
-    const xs = []; for (let x = 0; x <= 0.95 + 1e-9; x += 0.025) xs.push(+x.toFixed(3));
+    const xs = []; for (let x = 0; x <= 0.95 + 1e-9; x += 0.01) xs.push(+x.toFixed(3));
     series = [false, true].map((b, i) => ({xs, ys:xs.map(x => E({...S, bus:b, desfase:x})), col:[COLS[1], COLS[0]][i], nombre:b ? "bus común" : "buses separados"}));
     xa = S.desfase; ya = R.E; xl = "desfase del robot 2 (fracción del ciclo)"; titulo = "Energía por pareja de piezas según el desfase";
   } else {                       // libre: ritmo
@@ -425,7 +508,7 @@ function serieG2(campo) {
 function dibujarSeries(c, W, H, g, series, pts, xl, yl) {
   const todas = series.flatMap(s => s.ys), ya = Math.min(...pts.map(p => p[1])), yb = Math.max(...pts.map(p => p[1]));
   let y0 = Math.min(...todas, ya), y1 = Math.max(...todas, yb);
-  if (g !== "contrapeso") { y0 = 0; y1 = Math.max(Math.min(y1, 4*Math.max(Math.min(...todas), 1)), yb); }
+  if (g !== "contrapeso") { y0 = 0; y1 = Math.max(Math.min(y1, (g === "muelle_ritmo" ? 8 : 4)*Math.max(Math.min(...todas), 1)), yb); }
   const pad = (y1 - y0)*0.08 || 1; y1 += pad; if (g === "contrapeso") y0 -= pad;
   const {X, Y} = ejes(c, W, H, series[0].xs[0], series[0].xs[series[0].xs.length-1], y0, y1, xl, yl);
   c.save(); c.beginPath(); c.rect(48, 14, W, H-46); c.clip();
@@ -433,6 +516,10 @@ function dibujarSeries(c, W, H, g, series, pts, xl, yl) {
     const xs = series[0].xs; c.fillStyle = "#d6454522";
     xs.forEach((x, i) => { const s2 = g === "ritmo" ? {...S, tmov:x} : {...S, tmov:S.tmov*x, tesp:S.tesp*x}; const {d, t} = derivados(s2);
       if (!limites(d, t).ok && i + 1 < xs.length) c.fillRect(X(x), 14, X(xs[i+1]) - X(x) + 1, H-46); });
+  }
+  if (g === "muelle_ritmo" && ESC.tmovMin) {   // gris: ritmos que el control no deja elegir
+    const x0 = series[0].xs[0]; c.fillStyle = "#1d243312"; c.fillRect(X(x0), 14, X(ESC.tmovMin) - X(x0), H-46);
+    c.fillStyle = "#6b7385"; c.font = "11px system-ui"; c.fillText("fuera del control", X(x0) + 4, 28);
   }
   if (g === "contrapeso") { c.strokeStyle = "#1d2433"; c.lineWidth = 1; c.beginPath(); c.moveTo(X(0), Y(0)); c.lineTo(X(10), Y(0)); c.stroke(); }
   for (const s of series) { linea(c, X, Y, s.xs, s.ys, s.col, 2.2, s.dash || []);
@@ -589,7 +676,7 @@ $("fijo").innerHTML = textoFijo();
 construirControles(); escribir();
 $("b_pin").onclick = () => fijarComparacion(nombreActual());
 $("b_reset").onclick = () => { S = {...INICIAL}; decActiva = null; guardados = []; refIdx = 0; escribir(); actualizar(); };
-window.addEventListener("resize", () => { dibujarG1(); dibujarG2(); });
+window.addEventListener("resize", () => { dibujarG1(); dibujarG2(); dibujarG3(); });
 actualizar();
 </script>
 </body>

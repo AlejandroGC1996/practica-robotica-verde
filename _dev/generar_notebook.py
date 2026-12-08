@@ -137,31 +137,32 @@ md(r"""
 """ + enlace("lab2") + r"""
 
 Un **contrapeso** al otro lado del eje compensa el peso del brazo, pero también hay que acelerarlo.
-Hay dos líneas: una **lenta** (esperas largas sujetando la pieza) y una **rápida**.
+La **cadencia de la línea** va de 6 a 55 piezas por minuto: a más cadencia, movimientos más rápidos y esperas más cortas.
 
 1. *Predicción:* ¿añadir 3,75 kg ahorra o gasta?
-2. **Línea lenta:** sin contrapeso frente a contrapeso que equilibra el brazo.
-3. **Línea rápida:** la misma comparación.
+2. **Cadencia lenta (7 piezas/min):** sin contrapeso frente a contrapeso que equilibra el brazo.
+3. **Cadencia rápida (55 piezas/min):** la misma comparación.
 4. Mira **Moviéndose** y **Esperando**: ¿de dónde sale el ahorro o el gasto?
-5. En la gráfica: ¿qué contrapeso sería el mejor en cada línea?
+5. **Mueve la cadencia** con el contrapeso puesto: ¿a partir de qué cadencia deja de compensar?
 """)
 code("apps.lab2_contrapeso()")
-notas('Caso 2', ['¿En qué línea compensa el contrapeso? ¿Por qué no en la otra?', '¿Se puede elegir el hardware sin saber cómo va a trabajar el robot?'])
+notas('Caso 2', ['¿Con qué cadencia compensa el contrapeso? ¿Por qué deja de compensar al subirla?', '¿Se puede elegir el hardware sin saber cómo va a trabajar el robot?'])
 
 md(r"""
 ## Caso 3 · Un muelle que almacena energía
 """ + enlace("lab3") + r"""
 
-El robot **pinta un panel** subiendo y bajando sin parar. El muelle está sintonizado para el ritmo
-nominal (pasadas de 0,8 s).
+El robot **pinta un panel** subiendo y bajando sin parar. Decides la rigidez del muelle (con un botón
+para sintonizarlo al ritmo actual) y el ritmo de la planta.
 
 1. *Predicción:* si la planta baja el ritmo «para ahorrar energía», ¿ahorra?
-2. **Ritmo nominal:** con y sin muelle.
-3. **La planta baja el ritmo** (pasadas de 1,6 s): con y sin muelle.
-4. Mueve el ritmo y busca **dónde se cruzan las dos curvas**. Prueba también más rápido que el nominal.
+2. **Pasadas de 0,8 s:** sin muelle y con el muelle sintonizado a ese ritmo.
+3. **La planta baja el ritmo** (pasadas de 1,6 s) sin tocar el muelle.
+4. Mueve el ritmo y busca **dónde deja de compensar tu muelle**. Prueba también más rápido.
+5. **Resintoniza el muelle** al ritmo lento: ¿recupera el ahorro?
 """)
 code("apps.lab3_muelle()")
-notas('Caso 3', ['¿A partir de qué ritmo el muelle deja de compensar?', '¿Qué debería saber quien programa la planta sobre el hardware de sus robots?'])
+notas('Caso 3', ['¿A partir de qué ritmo deja de compensar un muelle sintonizado a 0,8 s?', '¿Qué debería saber quien programa la planta sobre el hardware de sus robots?'])
 
 # =============================================================================
 md(r"""
@@ -172,8 +173,8 @@ Ahora un **robot comercial**, un UR5e: no se puede rediseñar, pero sí cambiar 
 ## Caso 4 · ¿Rápido o despacio?
 """ + enlace("lab4") + r"""
 
-El UR5e sube piezas de una cinta a una estantería. La línea entrega **una pieza cada 3 s**: lo que no
-tarda en moverse, lo pasa esperando. Si intentas ir más rápido de lo que el UR5e puede, verás un aviso
+El UR5e sube piezas de una cinta a una estantería. La línea entrega **una pieza cada 3 s** (o cada 6 s,
+si lo cambias): lo que no tarda en moverse, lo pasa esperando. También puedes elegir el peso de la pieza (0,5, 2 o 5 kg). Si intentas ir más rápido de lo que el UR5e puede, verás un aviso
 en rojo.
 
 1. *Predicción:* ¿qué gastará menos, ir deprisa y esperar u ocupar toda la ventana?
@@ -182,7 +183,7 @@ en rojo.
 3. Compara las columnas **Moviéndose** y **Esperando**. En la gráfica, elige «Las dos».
 4. **Si no hubiera cinta que marcara el ritmo:** ¿qué duración gasta menos solo moviéndose?
 5. Cambia la **forma de esperar** (freno, dormir) y repite.
-6. **Controlador antiguo (40 W):** ¿sigue siendo mejor la misma estrategia?
+6. **Línea más lenta (una pieza cada 6 s), pieza de 5 kg o controlador de 40 W:** ¿sigue siendo mejor la misma estrategia?
 """)
 code("apps.lab4_ritmo()")
 notas('Caso 4', ['¿Por qué sube tanto la energía al ir muy deprisa: por el movimiento o por la espera?', '¿Cuál es la mejor estrategia en cada caso y por qué cambia?'])
@@ -191,17 +192,19 @@ md(r"""
 ## Caso 5 · La energía de frenar
 """ + enlace("lab5") + r"""
 
-Dos **UR5e** suben piezas sin parar. Cada frenada devuelve energía, que se pierde salvo que se recupere
-con un equipo regenerativo o que los dos robots compartan un **bus común**.
+Dos **UR5e** suben piezas sin parar. Cada frenada devuelve energía, que se pierde salvo que cada robot la guarde
+con un **recuperador propio** (hay que comprarlo) o que los dos compartan un **bus común** (solo hay que conectarlos).
+Son independientes y se pueden sumar.
 
 1. *Predicción:* ¿se puede ahorrar sin comprar nada?
-2. **Prueba y guarda cuatro casos:** separados, recuperando el 70 %, bus común en fase y bus común con desfase.
-3. Con el bus común, **mueve el desfase**: ¿dónde está el mínimo?
-4. Mira el **pico de potencia** en cada caso.
-5. Extra: bus común con desfase y además recuperando el 70 %.
+2. **Desfasa los robots** (sin recuperar ni bus común): ¿qué pasa con el pico de potencia? ¿Y con la energía?
+3. Con un desfase del 50 %, **sube la recuperación hasta el 100 %**: ¿se recupera toda la energía?
+4. Quita la recuperación y activa el **bus común**. Busca el desfase que menos gasta (también con los botones). ¿Por qué no se aprovecha todo?
+5. Cambia al **perfil trapezoidal** y vuelve a buscar el mínimo: ¿hasta dónde mejora la coordinación?
 """)
 code("apps.lab5_frenado()")
-notas('Caso 5', ['¿Se puede ahorrar sin comprar nada?', '¿Qué tendría que tener en cuenta quien programa la celda?'])
+notas('Caso 5', ['¿Por qué no se recupera toda la energía de frenado, ni con el 100 %?', '¿Se puede ahorrar sin comprar nada?',
+                 '¿Qué tendría que tener en cuenta quien programa la celda?'])
 
 # =============================================================================
 md(r"""

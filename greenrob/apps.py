@@ -32,7 +32,7 @@ ESCENARIOS = {
         intro="Un <b>contrapeso</b> al otro lado del eje compensa el peso del brazo, pero también hay que acelerarlo. "
               "Lo probamos en dos líneas: una <b>lenta</b>, con esperas largas sujetando la pieza, y una <b>rápida</b>.",
         pregunta="¿En qué línea compensa el contrapeso? ¿Y en la otra?",
-        tipo="pick_place", inicial=dict(cadencia="lenta", cp=0),
+        tipo="pick_place", inicial=dict(cadencia=7, cp=0),
         controles=["cadencia", "cp"], grafica="contrapeso",
         decisiones=[dict(nombre="Sin contrapeso", valores=dict(cp=0)),
                     dict(nombre="Contrapeso que equilibra el brazo (3,75 kg)", valores=dict(cp=3.75))]),
@@ -42,32 +42,32 @@ ESCENARIOS = {
               "la energía al frenar y devolverla al arrancar, como un péndulo. Está sintonizado para el ritmo nominal "
               "(pasadas de 0,8 s). Luego la planta decide ir más despacio…",
         pregunta="El muelle ahorra al ritmo nominal. Si la planta reduce el ritmo «para ahorrar», ¿qué pasa?",
-        tipo="vaiven", muelleNominal=0.8, tmovMin=0.4, tmovMax=2.0, inicial=dict(tmov=0.8, muelle=False),
-        controles=["muelle", "tmov"], grafica="muelle_ritmo",
+        tipo="vaiven", muelleNominal=0.8, tmovMin=0.4, tmovMax=2.0, inicial=dict(tmov=0.8, k=0),
+        controles=["k", "tmov"], grafica="muelle_ritmo", grafica2="muelle_k",
         decisiones=[dict(nombre="Sin muelle, ritmo nominal", valores=dict(muelle=False, tmov=0.8)),
                     dict(nombre="Con muelle, ritmo nominal", valores=dict(muelle=True, tmov=0.8)),
                     dict(nombre="Sin muelle, planta lenta (1,6 s)", valores=dict(muelle=False, tmov=1.6)),
                     dict(nombre="Con muelle, planta lenta (1,6 s)", valores=dict(muelle=True, tmov=1.6))]),
     "lab4": dict(
         titulo="Caso 4 · ¿Rápido o despacio?",
-        intro="Un <b>UR5e</b> sube piezas de 2 kg de una cinta a una estantería. La línea entrega <b>una pieza cada 3 segundos</b>. "
+        intro="Un <b>UR5e</b> sube piezas de una cinta a una estantería. La línea entrega <b>una pieza cada 3 segundos</b> (o cada 6, si lo cambias). "
               "El robot puede subirla deprisa y esperar, o moverse despacio y aprovechar toda la ventana. "
               "También decides qué hace mientras espera.",
         pregunta="¿Moverse lo más despacio posible es siempre lo que menos gasta? ¿Depende del controlador?",
-        tipo="pick_place", robot="ur5e", amplitud=60, ventana=3.0, tmovMin=0.45,
-        inicial=dict(tmov=1.0, modo="motor", preposo=5),
-        controles=["tmov", "modo", "preposo"], grafica="ritmo",
+        tipo="pick_place", robot="ur5e", amplitud=60, ventana=3.0, tmovMin=0.2,
+        inicial=dict(tmov=1.0, modo="motor", preposo=5, pieza=2.0, ventana=3),
+        controles=["ventana", "pieza", "tmov", "modo", "preposo"], grafica="ritmo",
         decisiones=[dict(nombre="Rápido y esperar (0,7 s)", valores=dict(tmov=0.7)),
                     dict(nombre="Intermedio (1,0 s)", valores=dict(tmov=1.0)),
                     dict(nombre="Toda la ventana (1,5 s)", valores=dict(tmov=1.5))]),
     "lab5": dict(
         titulo="Caso 5 · La energía de frenar",
         intro="Dos <b>UR5e</b> suben piezas sin parar. Cada vez que <b>frenan</b>, el motor actúa como generador. "
-              "Esa energía se pierde en una resistencia, salvo que se <b>recupere</b> (equipo regenerativo) "
-              "o que los dos robots compartan un <b>bus de continua</b> y uno use lo que frena el otro.",
+              "Esa energía se pierde en una resistencia, salvo que cada robot la <b>guarde</b> con un recuperador propio "
+              "o que los dos compartan un <b>bus de continua</b> y uno use lo que frena el otro.",
         pregunta="¿Se puede ahorrar sin comprar nada, solo cambiando cuándo se mueve cada robot?",
-        tipo="pick_place", robot="ur5e", amplitud=60, dosRobots=True, inicial=dict(tmov=0.8, tesp=0.0, reg=0, bus=False, desfase=0),
-        controles=["reg", "bus", "desfase"], grafica="bus",
+        tipo="pick_place", robot="ur5e", amplitud=60, dosRobots=True, inicial=dict(tmov=0.8, tesp=0.0, reg=0, bus=False, desfase=0, perfil="suave"),
+        controles=["desfase", "reg", "bus", "perfil"], grafica="bus",
         decisiones=[dict(nombre="Buses separados, sin recuperar", valores=dict(reg=0, bus=False, desfase=0)),
                     dict(nombre="Buses separados, recuperando el 70 %", valores=dict(reg=0.7, bus=False, desfase=0)),
                     dict(nombre="Bus común, en fase", valores=dict(reg=0, bus=True, desfase=0)),

@@ -34,15 +34,18 @@ def cargar_operaciones(ruta=DATOS):
     return ops
 
 
+T_NOMINAL = Tarea(t_mov=0.6, t_espera=0.3)   # escalado ×1: ritmo nominal rápido (movimientos de 0,6 s)
+
+
 def robots_por_defecto():
     """Tres robots con diseños distintos (los alumnos pueden cambiarlos)."""
     base = Diseno(nombre="R0 estándar (aluminio)")
-    t_pp = Tarea()
+    t_pp = T_NOMINAL
     r1 = Diseno(nombre="R1 con contrapeso")
     r1 = r1.copia(contrapeso=contrapeso_equilibrado(r1, con_carga=True))
-    t_v = Tarea(tipo="vaiven", t_mov=0.8, t_espera=0.0)
+    t_v = Tarea(tipo="vaiven", t_mov=T_NOMINAL.t_mov, t_espera=0.0)
     r2 = Diseno(nombre="R2 con muelle (vaivén)")
-    r2 = r2.copia(muelle_k=muelle_sintonizado(r2, t_v))
+    r2 = r2.copia(muelle_k=muelle_sintonizado(r2, Tarea(tipo="vaiven", t_mov=1.2, t_espera=0.0)))   # sintonizado a un ritmo lento
     return {0: (base, t_pp), 1: (r1, t_pp), 2: (r2, t_v)}
 
 
@@ -90,7 +93,7 @@ class Celda:
         self.deadline = max(o["deadline"] for o in self.ops.values())
         self.s_min = min(o["s_min"] for o in self.ops.values())
         self.s_max = max(o["s_max"] for o in self.ops.values())
-        self.ref = energia_ciclo(Diseno(), Tarea())   # robot de referencia a s=1
+        self.ref = energia_ciclo(Diseno(), T_NOMINAL)   # robot de referencia a s=1
         self.set_robots(robots or robots_por_defecto(), rejilla)
 
     # ------------------------------------------------------------------ robots

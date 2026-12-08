@@ -25,14 +25,14 @@ window.CELDA = (() => {
     return E;
   }
   const BASE_D = {material:"aluminio", N:100, contrapeso:0, k:0, reg:0, preposo:5};
-  const BASE_T = {tipo:"pick_place", tmov:0.8, tesp:0.4, modo:"motor"};
+  const BASE_T = {tipo:"pick_place", tmov:0.6, tesp:0.3, modo:"motor"};   // ×1 = ritmo nominal rápido: movimientos de 0,6 s
   const muelleSint = (d, tmov) => { const om = 2*Math.PI/(2*tmov); return (inercia(d) + CARGA*L*L + MOTOR.J*d.N*d.N)*om*om; };
   const ROBOTS = [
     {id:0, nombre:"R0 · estándar", corto:"R0", desc:"Brazo de aluminio sin extras", d:{...BASE_D}, t:{...BASE_T}},
     {id:1, nombre:"R1 · con contrapeso", corto:"R1", desc:"Contrapeso que equilibra brazo y pieza: bueno despacio, malo deprisa",
      d:{...BASE_D, contrapeso:(masa(BASE_D)*L/2 + CARGA*L)/LC}, t:{...BASE_T}},
-    {id:2, nombre:"R2 · con muelle", corto:"R2", desc:"Muelle sintonizado al ritmo nominal: muy eficiente a s≈1, castiga ir lento",
-     d:{...BASE_D, k:muelleSint(BASE_D, 0.8)}, t:{tipo:"vaiven", tmov:0.8, tesp:0, modo:"motor"}},
+    {id:2, nombre:"R2 · con muelle", corto:"R2", desc:"Muelle sintonizado a un ritmo lento (pasadas de 1,2 s): muy eficiente cerca de ×1,5, peor si va más rápido o más lento",
+     d:{...BASE_D, k:muelleSint(BASE_D, 1.2)}, t:{tipo:"vaiven", tmov:0.6, tesp:0, modo:"motor"}},
   ];
   // ------------------------------------------------------------------ operaciones y curvas
   const OPS = {}; for (const o of window.OPS) OPS[o.id] = o;

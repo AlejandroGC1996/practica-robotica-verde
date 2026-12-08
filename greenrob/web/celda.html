@@ -9,12 +9,12 @@
   * { box-sizing:border-box; }
   .app > *, .graficas > * { min-width:0; } body { overflow-x:hidden; } td select, td input { max-width:100%; }
   body { margin:0; font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
-  .app { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(330px,1fr); gap:12px; padding:12px; }
+  .app { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.45fr); gap:12px; padding:12px; }
   .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px; } .full { grid-column:1 / -1; }
   h1 { font-size:19px; margin:0 0 4px; } h2 { font-size:12.5px; margin:0 0 8px; color:var(--muted); font-weight:700; text-transform:uppercase; letter-spacing:.05em; }
   .pregunta { margin-top:8px; padding:8px 10px; background:#fff8e6; border-left:4px solid #f0a23b; border-radius:6px; }
   canvas { width:100%; display:block; }
-  #vista { height:250px; } #gantt { height:190px; } #nube { height:260px; } #curvas { height:260px; }
+  #vista { height:250px; } #gantt { height:190px; } #nube { height:260px; } #curvas { height:260px; } #tarta { height:250px; margin-top:8px; }
   .kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:10px 0; }
   .kpi { background:var(--bg); border-radius:8px; padding:8px; } .kpi b { display:block; font-size:20px; } .kpi small { color:var(--muted); }
   .ok { color:var(--verde); } .mal { color:var(--rojo); }
@@ -25,10 +25,12 @@
   td,th { padding:3px 4px; border-bottom:1px solid var(--line); text-align:left; vertical-align:middle; }
   th { color:var(--muted); font-weight:600; font-size:12px; }
   td select { font:inherit; padding:2px; border-radius:5px; border:1px solid var(--line); }
-  td input[type=range] { width:100%; min-width:80px; }
-  .zona { display:inline-block; padding:1px 6px; border-radius:10px; font-size:11.5px; color:#fff; }
+  td input[type=range] { width:100%; min-width:50px; max-width:120px; } table { table-layout:auto; } .tabla-plan { overflow-x:auto; } td.num, th.num { text-align:right; white-space:nowrap; }
+  .zona { display:inline-block; white-space:nowrap; padding:1px 6px; border-radius:10px; font-size:11.5px; color:#fff; }
   .mov button { padding:0 5px; font-size:11px; line-height:16px; }
   .ayuda { font-size:12px; color:var(--muted); }
+  button.mini { padding:0 5px; font-size:11px; line-height:18px; color:var(--muted); }
+  button.mini.opt, select.opt { border-color:var(--verde); background:#e9f6ee; color:var(--verde); font-weight:600; }
   .leyenda span { margin-right:12px; font-size:12px; color:var(--muted); white-space:nowrap; }
   .chip { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; }
   @media (max-width:860px) { .app { grid-template-columns:1fr; } }
@@ -40,8 +42,7 @@
   <div class="card full">
     <h1>Caso 6 · Programar la celda</h1>
     <p style="margin:0">Diez operaciones, tres robots (cada uno con <b>su diseño</b>, como en los casos anteriores) y dos zonas en las que solo cabe una operación a la vez.
-      Tienes que acabar todo <b>antes de 28 minutos</b> gastando lo menos posible. Para cada operación decides el <b>orden</b>, el <b>robot</b> y la <b>velocidad</b> (s &lt; 1 más rápido, s &gt; 1 más lento).</p>
-    <div class="pregunta">🤔 ¿Basta con poner cada operación en el robot más eficiente y a su velocidad más eficiente? ¿Qué lo impide?</div>
+      Tienes que acabar todo <b>antes de 28 minutos</b> gastando lo menos posible. Para cada operación decides el <b>orden</b>, el <b>robot</b> y el <b>escalado temporal</b> (×1 = duración nominal; menos de 1, más rápido; más de 1, más lento).</p>
   </div>
 
   <div class="card">
@@ -54,33 +55,52 @@
       <div class="kpi"><small>Operaciones por robot</small><b id="k_rob" style="font-size:16px">–</b></div>
       <div class="kpi"><small>Mejor que el azar</small><b id="k_pct">–</b><span class="ayuda">de 2000 planes aleatorios</span></div>
     </div>
-    <div class="fila"><button class="prim" id="b_pin">Guardar mi plan</button><button class="copiar" id="b_copiar">Copiar para mis notas</button><span class="ayuda" id="guardados"></span></div>
+    <div class="fila"><button class="prim" id="b_pin">Guardar mi plan</button><button class="copiar" id="b_copiar">Copiar para mis notas</button></div>
   </div>
 
   <div class="card">
     <h2>Tu plan</h2>
     <div class="fila" style="margin-bottom:8px">
-      <button id="p_base">Plan base</button><button id="p_rapido">Todo rápido</button><button id="p_lento">Todo lento</button>
-      <button id="p_mejor_robot">Robot más eficiente</button><button id="p_azar">Aleatorio</button>
+      <button id="p_base" title="Las operaciones en orden, cada una en su primer robot y a ×1">Plan inicial</button><button id="p_azar">Aleatorio</button>
+      <button id="p_mejor_robot" title="A cada operación, el robot que menos gasta con el escalado que tiene puesto">Robot más eficiente</button>
+      <button id="p_ritmo" title="Cada operación al escalado que menos gasta con su robot, sin mirar el plazo">Ritmo óptimo</button>
+      <button id="p_plazo" title="Escalado en bloque: multiplica todos los escalados por el mismo factor para acabar justo en el plazo">Ajustar al plazo</button>
     </div>
-    <table><thead><tr><th>Orden</th><th>Op.</th><th>Zona</th><th>Robot</th><th>Velocidad s</th><th></th></tr></thead><tbody id="plan"></tbody></table>
-    <div class="ayuda" style="margin-top:6px">Las operaciones que dependen de otras se mueven solas detrás de ellas. Pasa el ratón sobre una operación para ver qué necesita.</div>
+    <div class="tabla-plan"><table><thead><tr><th>Orden</th><th>Op.</th><th>Zona</th><th title="★ y botón: el robot que menos gasta con ese escalado. En verde si ya lo tienes">Robot · óptimo</th><th>Escalado temporal</th><th></th><th title="Escalado que menos gasta con ese robot. En verde si ya lo tienes">Óptimo</th>
+      <th class="num" title="Energía de la operación con el robot estándar (R0) a ×1: lo que pesa de por sí">Base</th><th class="num" title="Con el robot elegido, a ×1">Robot ×1</th><th class="num" title="Con el robot y el escalado elegidos">Actual</th></tr></thead><tbody id="plan"></tbody></table></div>
+    <div class="ayuda" style="margin-top:6px">En verde, lo que ya está en su óptimo; pulsa un botón gris para ponerlo. Energías en Wh: base (robot estándar a ×1), tu robot a ×1 y la actual.</div>
+    <h2 style="margin-top:12px">Peso de cada operación en la energía total</h2><canvas id="tarta"></canvas>
+    <div class="leyenda"><span>Color: robot que la hace</span><span><span class="chip" style="background:#3f9a5b"></span>R0</span><span><span class="chip" style="background:#8a63b8"></span>R1</span><span><span class="chip" style="background:#d49a1c"></span>R2</span></div>
   </div>
 
   <div class="card"><h2>Tu plan frente a 2000 planes aleatorios</h2><canvas id="nube"></canvas>
-    <div class="leyenda"><span><span class="chip" style="background:#9aa3b2"></span>no cumplen el plazo</span><span><span class="chip" style="background:#3b6fb6"></span>cumplen</span><span><span class="chip" style="background:#d64545"></span>tu plan</span><span>★ guardados</span></div></div>
-  <div class="card"><h2>Lo que cuesta cada robot según la velocidad</h2><canvas id="curvas"></canvas>
+    <div class="leyenda"><span><span class="chip" style="background:#9aa3b2"></span>no cumplen el plazo</span><span><span class="chip" style="background:#3b6fb6"></span>cumplen</span><span><span class="chip" style="background:#d64545"></span>tu plan</span><span>★ guardados</span><span id="ley_pareto" style="display:none"><span class="chip" style="background:#2e9e4f"></span>frente de Pareto</span></div>
+    <div class="fila" style="margin-top:6px"><button id="b_pareto" title="Planes aleatorios que ningún otro mejora a la vez en tiempo y en energía (sin mirar el plazo)">Resaltar el frente de Pareto</button></div></div>
+  <div class="card"><h2>Lo que cuesta cada robot según el escalado temporal</h2><canvas id="curvas"></canvas>
     <div class="leyenda" id="ley_curvas"></div></div>
+  <div class="card full"><h2>Planes guardados</h2>
+    <div class="tabla-plan"><table><thead><tr><th>Plan</th><th class="num">Energía</th><th class="num">Termina en</th><th>Plazo</th>
+      <th title="Orden en que se lanzan las operaciones">Secuencia</th><th title="Robot de cada operación, de la 1 a la 10">Robots (op. 1→10)</th><th title="Escalado temporal de cada operación, de la 1 a la 10">Escalados (op. 1→10)</th><th></th></tr></thead>
+      <tbody id="tabla_guardados"><tr><td colspan="8" class="ayuda">Todavía no has guardado ningún plan. Pulsa «Guardar mi plan».</td></tr></tbody></table></div>
+    <div class="ayuda" style="margin-top:6px">«Cargar» vuelve a poner ese plan para seguir modificándolo. En la nube, cada plan guardado es una ★ con su número.</div>
+    <div class="fila" style="margin-top:10px"><b style="font-size:13px">Pegar un plan</b>
+      <input type="text" id="pegar" style="flex:1;min-width:260px;padding:5px 8px;border:1px solid var(--line);border-radius:6px;font:12px ui-monospace,Consolas,monospace"
+        placeholder="secuencia: 1 2 3 … | robots: R0 R2 … | escalados: 1.50 2.10 …">
+      <button id="b_pegar">Cargar plan pegado</button></div>
+    <div class="ayuda" id="m_pegar" style="margin-top:4px">Pega la línea que copia el botón «Copiar» de la tabla de mejores planes del caso 7 (o escribe los tres vectores separados por «|»).</div></div>
 </div>
 
 <script>
 const C = window.CELDA, $ = id => document.getElementById(id);
 const ZCOL = {zone_1:"#3b6fb6", zone_2:"#e8833a", FreeZone:"#8d96a5"}, ZNOM = {zone_1:"Zona 1", zone_2:"Zona 2", FreeZone:"Libre"};
-const RCOL = ["#3f9a5b", "#8a63b8", "#2a9d9a"];
+const RCOL = ["#3f9a5b", "#8a63b8", "#d49a1c"];
 let plan = C.planBase(), res = null, guardados = [];
 // nube de referencia
 const R0 = C.rng(7), NUBE = Array.from({length:2000}, () => C.simular(C.planAleatorio(R0), false));
 const NUBE_OK = NUBE.filter(r => r.cumple).map(r => r.energia).sort((a, b) => a - b);
+// frente de Pareto de la nube (tiempo y energía, sin plazo): ordenados por tiempo, se queda cada uno que gasta menos que todos los más rápidos
+const PARETO = []; { let emin = Infinity; for (const r of [...NUBE].sort((a, b) => a.makespan - b.makespan || a.energia - b.energia)) if (r.energia < emin) { PARETO.push(r); emin = r.energia; } }
+let verPareto = false;
 
 function tabla() {
   const tb = $("plan"); tb.innerHTML = "";
@@ -89,15 +109,27 @@ function tabla() {
     tr.innerHTML = `<td class="mov"><button data-u="${pos}">▲</button><button data-d="${pos}">▼</button> ${pos+1}</td>
       <td><b>${op}</b>${o.precedentes.length ? ` <span class="ayuda">(tras ${o.precedentes.join(",")})</span>` : ""}</td>
       <td><span class="zona" style="background:${ZCOL[o.zona]}">${ZNOM[o.zona]}</span></td>
-      <td><select data-r="${op}">${o.robots.slice().sort().map(r => `<option value="${r}" ${plan.rob[op] === r ? "selected" : ""}>R${r}</option>`).join("")}</select></td>
+      <td style="white-space:nowrap"><select data-r="${op}" class="${plan.rob[op] === rOpt(op) ? "opt" : ""}">${o.robots.slice().sort().map(r => `<option value="${r}" ${plan.rob[op] === r ? "selected" : ""}>R${r}${r === rOpt(op) ? " ★" : ""}</option>`).join("")}</select>
+        <button class="mini ${plan.rob[op] === rOpt(op) ? "opt" : ""}" data-ro="${op}" title="Robot que menos gasta con este escalado; púlsalo para ponerlo">R${rOpt(op)}</button></td>
       <td><input type="range" data-s="${op}" min="${o.s_min}" max="${o.s_max}" step="0.01" value="${plan.s[op]}"></td>
-      <td style="width:38px;text-align:right">${plan.s[op].toFixed(2)}</td>`;
+      <td style="width:42px;text-align:right">×${plan.s[op].toFixed(2)}</td>
+      <td><button class="mini ${Math.abs(plan.s[op] - sOpt(op, plan.rob[op])) < 0.005 ? "opt" : ""}" data-o="${op}" title="Escalado que menos gasta con este robot; púlsalo para ponerlo">×${sOpt(op, plan.rob[op]).toFixed(2)}</button></td>
+      <td class="num ayuda">${o.energia_base.toFixed(0)}</td><td class="num ayuda">${(o.energia_base*C.factor(plan.rob[op], 1)).toFixed(0)}</td>
+      <td class="num"><b>${(o.energia_base*C.factor(plan.rob[op], plan.s[op])).toFixed(0)}</b></td>`;
     tb.appendChild(tr); });
   tb.querySelectorAll("button[data-u]").forEach(b => b.onclick = () => mover(+b.dataset.u, -1));
   tb.querySelectorAll("button[data-d]").forEach(b => b.onclick = () => mover(+b.dataset.d, +1));
+  tb.querySelectorAll("button[data-ro]").forEach(b => b.onclick = () => { const op = +b.dataset.ro; plan.rob[op] = rOpt(op); recalcular(); });
+  tb.querySelectorAll("button[data-o]").forEach(b => b.onclick = () => { const op = +b.dataset.o; plan.s[op] = sOpt(op, plan.rob[op]); recalcular(); });
   tb.querySelectorAll("select[data-r]").forEach(s => s.onchange = () => { plan.rob[+s.dataset.r] = +s.value; recalcular(); });
   tb.querySelectorAll("input[data-s]").forEach(s => s.oninput = () => { plan.s[+s.dataset.s] = +s.value; s.parentElement.nextElementSibling.textContent = (+s.value).toFixed(2); recalcular(false); });
+  tb.querySelectorAll("input[data-s]").forEach(s => s.onchange = () => tabla());
 }
+const rOpt = op => C.OPS[op].robots.reduce((m, r) => C.factor(r, plan.s[op]) < C.factor(m, plan.s[op]) ? r : m);   // robot que menos gasta a la velocidad puesta
+function sOpt(op, r) {   // velocidad que menos gasta para esa operación con ese robot (dentro de su rango)
+  const o = C.OPS[op]; let b = null;
+  for (let s = Math.ceil(o.s_min*100)/100; s <= o.s_max + 1e-9; s += 0.01) { const e = C.factor(r, s); if (!b || e < b.e) b = {s, e}; }
+  return +b.s.toFixed(2); }
 function mover(pos, d) { const j = pos + d; if (j < 0 || j >= plan.sec.length) return;
   [plan.sec[pos], plan.sec[j]] = [plan.sec[j], plan.sec[pos]]; plan.sec = C.reparar(plan.sec); recalcular(); }
 function recalcular(reTabla = true) {
@@ -110,7 +142,7 @@ function recalcular(reTabla = true) {
   $("k_rob").textContent = [0,1,2].map(r => `R${r}: ${res.detalle.filter(f => f.robot === r).length}`).join("  ");
   const peor = NUBE_OK.filter(e => e > res.energia).length;
   $("k_pct").textContent = res.cumple ? Math.round(100*peor/NUBE.length) + " %" : "—";
-  dibujarGantt(); dibujarNube(); dibujarCurvas(); t0 = performance.now();
+  dibujarGantt(); dibujarNube(); dibujarCurvas(); dibujarTarta(); t0 = performance.now();
 }
 
 // ------------------------------------------------------------------ dibujo
@@ -134,7 +166,7 @@ function dibujarVista() {
       c.beginPath(); c.moveTo(x, y - 32); c.lineTo(zx, 86); c.stroke(); c.setLineDash([]); }
     c.fillStyle = a ? RCOL[r] : "#e4e7ec"; c.beginPath(); c.arc(x, y, 32, 0, 7); c.fill();
     c.fillStyle = a ? "#fff" : "#667085"; c.font = "bold 14px system-ui"; c.textAlign = "center"; c.fillText("R" + r, x, y - 2);
-    c.font = "11px system-ui"; c.fillText(a ? `op ${a.op} · s=${a.s.toFixed(2)}` : "parado", x, y + 14);
+    c.font = "11px system-ui"; c.fillText(a ? `op ${a.op} · ×${a.s.toFixed(2)}` : "parado", x, y + 14);
     c.fillStyle = "#667085"; c.fillText(C.ROBOTS[r].nombre.split("·")[1].trim(), x, y + 50); c.textAlign = "left"; });
   c.fillStyle = t > C.DEADLINE ? "#d64545" : "#1d2433"; c.font = "bold 13px system-ui";
   c.fillText(`t = ${t.toFixed(1)} min` + (t > C.DEADLINE ? "  ¡plazo superado!" : ""), W - 190, H - 8);
@@ -164,15 +196,32 @@ function ejes(c, W, H, x0, x1, y0, y1, xl, yl) { const m = {l:48, r:10, t:12, b:
   c.textAlign = "center"; c.fillText(xl, (m.l+W)/2, H-2); c.textAlign = "left"; c.fillText(yl, m.l+4, 10); return {X, Y}; }
 function dibujarNube() {
   const {c, W, H} = prep($("nube"));
-  const {X, Y} = ejes(c, W, H, 15, 70, 400, 2600, "tiempo hasta terminar (min)", "energía (Wh)");
-  for (const r of NUBE) { if (r.makespan > 70 || r.energia > 2600) continue; c.fillStyle = r.cumple ? "#3b6fb6aa" : "#9aa3b266"; c.fillRect(X(r.makespan)-1.5, Y(r.energia)-1.5, 3, 3); }
+  const {X, Y} = ejes(c, W, H, 15, 85, 300, 2600, "tiempo hasta terminar (min)", "energía (Wh)");
+  for (const r of NUBE) { if (r.makespan > 85 || r.energia > 2600) continue; c.fillStyle = r.cumple ? "#3b6fb6aa" : "#9aa3b266"; c.fillRect(X(r.makespan)-1.5, Y(r.energia)-1.5, 3, 3); }
   c.strokeStyle = "#d64545"; c.setLineDash([5,4]); c.beginPath(); c.moveTo(X(C.DEADLINE), 12); c.lineTo(X(C.DEADLINE), H - 30); c.stroke(); c.setLineDash([]);
+  if (verPareto) { const vis = PARETO.filter(r => r.makespan <= 85 && r.energia <= 2600);
+    c.strokeStyle = "#2e9e4f"; c.lineWidth = 1.5; c.beginPath(); vis.forEach((r, i) => i ? c.lineTo(X(r.makespan), Y(r.energia)) : c.moveTo(X(r.makespan), Y(r.energia))); c.stroke();
+    for (const r of vis) { c.fillStyle = "#2e9e4f"; c.beginPath(); c.arc(X(r.makespan), Y(r.energia), 4, 0, 7); c.fill(); c.strokeStyle = "#fff"; c.lineWidth = 1.5; c.stroke(); } }
   guardados.forEach((g, i) => { c.fillStyle = "#1d2433"; c.font = "16px system-ui"; c.fillText("★", X(g.makespan) - 6, Y(g.energia) + 6); c.font = "11px system-ui"; c.fillText(i + 1, X(g.makespan) + 7, Y(g.energia) - 4); });
-  c.fillStyle = "#d64545"; c.beginPath(); c.arc(X(Math.min(res.makespan, 70)), Y(Math.min(res.energia, 2600)), 7, 0, 7); c.fill(); c.strokeStyle = "#fff"; c.lineWidth = 2; c.stroke();
+  c.fillStyle = "#d64545"; c.beginPath(); c.arc(X(Math.min(res.makespan, 85)), Y(Math.min(res.energia, 2600)), 7, 0, 7); c.fill(); c.strokeStyle = "#fff"; c.lineWidth = 2; c.stroke();
+}
+function dibujarTarta() {
+  const {c, W, H} = prep($("tarta")), tot = res.energia, cx = W/2, cy = H/2, rad = Math.min(H/2 - 22, W/4);
+  const fs = [...res.detalle].sort((a, b) => b.e - a.e); let a0 = -Math.PI/2;
+  for (const f of fs) { const da = 2*Math.PI*f.e/tot, am = a0 + da/2;
+    c.fillStyle = RCOL[f.robot]; c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, rad, a0, a0 + da); c.closePath(); c.fill();
+    c.strokeStyle = "#fff"; c.lineWidth = 2; c.stroke();
+    const pct = 100*f.e/tot;
+    if (pct >= 3) { const xe = cx + Math.cos(am)*(rad + 6), ye = cy + Math.sin(am)*(rad + 6), xl = cx + Math.cos(am)*(rad + 16), yl = cy + Math.sin(am)*(rad + 16);
+      c.strokeStyle = "#9aa3b2"; c.lineWidth = 1; c.beginPath(); c.moveTo(xe, ye); c.lineTo(xl, yl); c.stroke();
+      c.fillStyle = "#1d2433"; c.font = "12px system-ui"; c.textAlign = Math.cos(am) >= 0 ? "left" : "right";
+      c.fillText(`op ${f.op} · ${pct.toFixed(0)} %`, xl + (Math.cos(am) >= 0 ? 4 : -4), yl + 4); }
+    a0 += da; }
+  c.textAlign = "left";
 }
 function dibujarCurvas() {
   const {c, W, H} = prep($("curvas"));
-  const {X, Y} = ejes(c, W, H, C.SMIN, C.SMAX, 0, 3, "velocidad s (1 = nominal · <1 más rápido · >1 más lento)", "energía relativa");
+  const {X, Y} = ejes(c, W, H, C.SMIN, C.SMAX, 0, 3, "escalado temporal (×1 = duración nominal · <1 más rápido · >1 más lento)", "energía relativa");
   c.save(); c.beginPath(); c.rect(48, 10, W, H - 40); c.clip();
   C.CURVAS.forEach((cv, r) => { c.strokeStyle = RCOL[r]; c.lineWidth = 2.5; c.beginPath(); C.SG.forEach((s, i) => i ? c.lineTo(X(s), Y(cv[i])) : c.moveTo(X(s), Y(cv[i]))); c.stroke(); });
   c.restore();
@@ -183,27 +232,61 @@ function bucle(now) { tAnim = ((now - t0)/1000 % (DUR_ANIM + 2)) / DUR_ANIM * Ma
   tAnim = Math.min(tAnim, Math.max(res.makespan, C.DEADLINE)*1.02); dibujarVista(); dibujarGantt(); requestAnimationFrame(bucle); }
 
 // ------------------------------------------------------------------ botones
-const conS = s => ({...plan, s:Object.fromEntries(C.IDS.map(i => [i, Math.min(C.OPS[i].s_max, Math.max(C.OPS[i].s_min, s))]))});
 $("p_base").onclick = () => { plan = C.planBase(); recalcular(); };
-$("p_rapido").onclick = () => { plan = conS(C.SMIN); recalcular(); };
-$("p_lento").onclick = () => { plan = conS(1.6); recalcular(); };
-$("p_mejor_robot").onclick = () => { // regla «evidente»: cada operación al robot y velocidad que menos gasta, sin mirar el plazo
-  const p = {...plan, rob:{}, s:{}};
-  for (const i of C.IDS) { let best = null; for (const r of C.OPS[i].robots) C.SG.forEach(s => { if (s < C.OPS[i].s_min || s > C.OPS[i].s_max) return;
-    const e = C.factor(r, s); if (!best || e < best.e) best = {r, s, e}; }); p.rob[i] = best.r; p.s[i] = +best.s.toFixed(2); }
-  plan = p; recalcular(); };
+$("p_mejor_robot").onclick = () => {   // a la velocidad que tiene puesta cada operación
+  const rob = {}; for (const i of C.IDS) rob[i] = C.OPS[i].robots.reduce((m, r) => C.factor(r, plan.s[i]) < C.factor(m, plan.s[i]) ? r : m);
+  plan = {...plan, rob}; recalcular(); };
+$("p_ritmo").onclick = () => { plan = {...plan, s:Object.fromEntries(C.IDS.map(i => [i, sOpt(i, plan.rob[i])]))}; recalcular(); };
+$("p_plazo").onclick = () => {   // escalado en bloque: el mismo factor k para todas las velocidades, acabando justo en el plazo
+  const con = k => Object.fromEntries(C.IDS.map(i => [i, Math.min(C.OPS[i].s_max, Math.max(C.OPS[i].s_min, Math.floor(plan.s[i]*k*100)/100))]));
+  const mk = k => C.simular({...plan, s:con(k)}, false).makespan;
+  let lo = 0.05, hi = 20;
+  for (let it = 0; it < 60; it++) { const m = (lo + hi)/2; if (mk(m) <= C.DEADLINE) lo = m; else hi = m; }
+  plan = {...plan, s:con(lo)}; recalcular(); };
+$("b_pareto").onclick = () => { verPareto = !verPareto; $("b_pareto").textContent = verPareto ? "Ocultar el frente de Pareto" : "Resaltar el frente de Pareto";
+  $("ley_pareto").style.display = verPareto ? "" : "none"; dibujarNube(); };
 let semilla = 1; $("p_azar").onclick = () => { plan = C.planAleatorio(C.rng(semilla++)); recalcular(); };
 $("b_copiar").onclick = e => {
   const fmt = (x, d) => x.toFixed(d).replace(".", ",");
   let t = "**Caso 6 · Programar la celda**\n\n";
-  if (guardados.length) t += "Planes guardados:\n\n| Plan | Energía (Wh) | Tiempo (min) | Cumple el plazo |\n|---|---|---|---|\n" +
-    guardados.map((g, i) => `| ${i+1} | ${fmt(g.energia, 0)} | ${fmt(g.makespan, 1)} | ${g.cumple ? "sí" : "no"} |`).join("\n") + "\n\n";
+  if (guardados.length) t += "Planes guardados:\n\n| Plan | Energía (Wh) | Tiempo (min) | Cumple el plazo | Secuencia | Robots (op. 1→10) | Escalados (op. 1→10) |\n|---|---|---|---|---|---|---|\n" +
+    guardados.map((g, i) => `| ${i+1} | ${fmt(g.energia, 0)} | ${fmt(g.makespan, 1)} | ${g.cumple ? "sí" : "no"} | ${vecSec(g)} | ${vecRob(g)} | ${vecS(g).replace(/\./g, ",")} |`).join("\n") + "\n\n";
   t += `Plan actual: ${fmt(res.energia, 0)} Wh, ${fmt(res.makespan, 1)} min, ${res.cumple ? "cumple" : "no cumple"} el plazo.\n\n` +
-    "| Orden | Op. | Robot | Velocidad s |\n|---|---|---|---|\n" +
+    "| Orden | Op. | Robot | Escalado temporal |\n|---|---|---|---|\n" +
     plan.sec.map((op, k) => `| ${k+1} | ${op} | R${plan.rob[op]} | ${fmt(plan.s[op], 2)} |`).join("\n");
   copiarTexto(t, e.currentTarget); };
-$("b_pin").onclick = () => { guardados.push({energia:res.energia, makespan:res.makespan, cumple:res.cumple});
-  $("guardados").textContent = guardados.map((g, i) => `${i+1}: ${g.energia.toFixed(0)} Wh, ${g.makespan.toFixed(1)} min ${g.cumple ? "✔" : "✘"}`).join(" · "); recalcular(false); };
+const vecSec = g => g.sec.join(" "), vecRob = g => C.IDS.map(i => "R" + g.rob[i]).join(" "), vecS = g => C.IDS.map(i => g.s[i].toFixed(2)).join(" ");
+function tablaGuardados() {
+  const tb = $("tabla_guardados"); if (!guardados.length) return;
+  const mejor = Math.min(...guardados.filter(g => g.cumple).map(g => g.energia));
+  tb.innerHTML = guardados.map((g, k) => `<tr><td><b>${k+1}</b></td><td class="num">${g.cumple && g.energia === mejor ? "<b>" + g.energia.toFixed(0) + " Wh</b>" : g.energia.toFixed(0) + " Wh"}</td>
+    <td class="num">${g.makespan.toFixed(1)} min</td><td class="${g.cumple ? "ok" : "mal"}" style="white-space:nowrap">${g.cumple ? "✔ cumple" : "✘ se pasa"}</td>
+    <td style="font-family:monospace;font-size:12px;white-space:nowrap">${vecSec(g)}</td><td style="font-family:monospace;font-size:12px;white-space:nowrap">${vecRob(g)}</td>
+    <td style="font-family:monospace;font-size:12px;white-space:nowrap">${vecS(g)}</td><td><button class="mini" data-carga="${k}">Cargar</button></td></tr>`).join("");
+  tb.querySelectorAll("button[data-carga]").forEach(b => b.onclick = () => { const g = guardados[+b.dataset.carga];
+    plan = {sec:[...g.sec], rob:{...g.rob}, s:{...g.s}}; recalcular(); }); }
+// lee «secuencia: … | robots: … | escalados: …» (también una línea por vector; acepta coma decimal)
+function leerPlan(txt) {
+  const partes = txt.split(/\||\n/).map(p => p.replace(/^[^:]*:/, "").trim()).filter(p => p);
+  if (partes.length !== 3) throw "Hacen falta tres vectores (secuencia, robots y escalados) separados por «|».";
+  const tok = p => p.split(/[\s;]+/).filter(t => t), n = C.IDS.length;
+  const sec = tok(partes[0]).map(Number), rob = tok(partes[1]).map(t => Number(t.replace(/^R/i, ""))), sv = tok(partes[2]).map(t => Number(t.replace(",", ".")));
+  if (sec.length !== n || new Set(sec).size !== n || sec.some(i => !C.IDS.includes(i))) throw `La secuencia debe tener las ${n} operaciones, cada una una vez.`;
+  if (rob.length !== n || sv.length !== n) throw `Robots y escalados deben tener ${n} valores (de la op. 1 a la ${n}).`;
+  const avisos = [], plan2 = {sec, rob:{}, s:{}};
+  C.IDS.forEach((i, k) => { const o = C.OPS[i];
+    if (!o.robots.includes(rob[k])) throw `La operación ${i} no la puede hacer R${rob[k]} (puede: ${o.robots.map(r => "R" + r).join(", ")}).`;
+    if (!isFinite(sv[k])) throw `Escalado no válido en la operación ${i}.`;
+    const sc = Math.min(o.s_max, Math.max(o.s_min, sv[k])); if (Math.abs(sc - sv[k]) > 1e-9) avisos.push(`op ${i}: ×${sv[k]} → ×${sc.toFixed(2)}`);
+    plan2.rob[i] = rob[k]; plan2.s[i] = sc; });
+  return {plan:plan2, avisos}; }
+$("b_pegar").onclick = () => { try { const {plan:p2, avisos} = leerPlan($("pegar").value); plan = p2; recalcular();
+    $("m_pegar").innerHTML = `<span class="ok">Plan cargado: ${res.energia.toFixed(0)} Wh, ${res.makespan.toFixed(1)} min, ${res.cumple ? "cumple el plazo" : "se pasa del plazo"}.</span>` +
+      (avisos.length ? " Escalados fuera de rango ajustados: " + avisos.join("; ") + "." : "") + " Pulsa «Guardar mi plan» para añadirlo a la tabla."; }
+  catch (err) { $("m_pegar").innerHTML = `<span class="mal">${typeof err === "string" ? err : "No se ha podido leer el plan."}</span>`; } };
+$("pegar").addEventListener("keydown", e => { if (e.key === "Enter") $("b_pegar").click(); });
+$("b_pin").onclick = () => { guardados.push({energia:res.energia, makespan:res.makespan, cumple:res.cumple, sec:[...res.secReal], rob:{...plan.rob}, s:{...plan.s}});
+  tablaGuardados(); recalcular(false); };
 window.addEventListener("resize", () => recalcular(false));
 recalcular(); requestAnimationFrame(bucle);
 </script>
