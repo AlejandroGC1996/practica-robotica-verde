@@ -51,13 +51,13 @@ ESCENARIOS = {
                     dict(nombre="Con muelle, planta lenta (1,6 s)", valores=dict(muelle=True, tmov=1.6))]),
     "lab4": dict(
         titulo="Caso 4 · ¿Rápido o despacio?",
-        intro="Un <b>UR5e</b> sube piezas de una cinta a una estantería. La línea entrega <b>una pieza cada 3 segundos</b> (o cada 6). "
+        intro="Un <b>UR5e</b> sube piezas de una cinta a una estantería. La línea entrega <b>una pieza de 2 kg cada 3 segundos</b>. "
               "El robot puede subirla deprisa y esperar, o moverse despacio y aprovechar toda la ventana. "
               "También se elige qué hace mientras espera.",
         pregunta="¿Moverse lo más despacio posible es siempre lo que menos gasta? ¿Depende del controlador?",
         tipo="pick_place", robot="ur5e", amplitud=60, ventana=3.0, tmovMin=0.2,
-        inicial=dict(tmov=1.0, modo="motor", preposo=5, pieza=2.0, ventana=3),
-        controles=["ventana", "pieza", "tmov", "modo", "preposo"], grafica="ritmo",
+        inicial=dict(tmov=1.0, modo="motor", preposo=5),
+        controles=["tmov", "modo", "preposo"], grafica="ritmo",
         decisiones=[dict(nombre="Rápido y esperar (0,7 s)", valores=dict(tmov=0.7)),
                     dict(nombre="Intermedio (1,0 s)", valores=dict(tmov=1.0)),
                     dict(nombre="Toda la ventana (1,5 s)", valores=dict(tmov=1.5))]),

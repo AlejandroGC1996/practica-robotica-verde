@@ -67,8 +67,8 @@
       <button id="p_plazo" title="Escalado en bloque: multiplica todos los escalados por el mismo factor para acabar justo en el plazo">Ajustar al plazo</button>
     </div>
     <div class="tabla-plan"><table><thead><tr><th>Orden</th><th>Op.</th><th>Zona</th><th title="★ y botón: el robot que menos gasta con ese escalado. En verde si ya está puesto">Robot · óptimo</th><th>Escalado temporal</th><th></th><th title="Escalado que menos gasta con ese robot. En verde si ya está puesto">Óptimo</th>
-      <th class="num" title="Energía de la operación con el robot estándar (R0) a ×1: lo que pesa de por sí">Base</th><th class="num" title="Con el robot elegido, a ×1">Robot ×1</th><th class="num" title="Con el robot y el escalado elegidos">Actual</th></tr></thead><tbody id="plan"></tbody></table></div>
-    <div class="ayuda" style="margin-top:6px">En verde, lo que ya está en su óptimo; un botón gris lo pone. Energías en Wh: base (robot estándar a ×1), el robot elegido a ×1 y la actual.</div>
+      <th class="num" title="Con el robot elegido, a ×1">Robot ×1</th><th class="num" title="Con el robot y el escalado elegidos">Actual</th></tr></thead><tbody id="plan"></tbody></table></div>
+    <div class="ayuda" style="margin-top:6px">En verde, lo que ya está en su óptimo; un botón gris lo pone. Energías en Wh: con el robot elegido a ×1 y la actual (robot y escalado elegidos).</div>
     <h2 style="margin-top:12px">Peso de cada operación en la energía total</h2><canvas id="tarta"></canvas>
     <div class="leyenda"><span>Color: robot que la hace</span><span><span class="chip" style="background:#3f9a5b"></span>R0</span><span><span class="chip" style="background:#8a63b8"></span>R1</span><span><span class="chip" style="background:#d49a1c"></span>R2</span></div>
   </div>
@@ -114,7 +114,7 @@ function tabla() {
       <td><input type="range" data-s="${op}" min="${o.s_min}" max="${o.s_max}" step="0.01" value="${plan.s[op]}"></td>
       <td style="width:42px;text-align:right">×${plan.s[op].toFixed(2)}</td>
       <td><button class="mini ${Math.abs(plan.s[op] - sOpt(op, plan.rob[op])) < 0.005 ? "opt" : ""}" data-o="${op}" title="Escalado que menos gasta con este robot; el botón lo pone">×${sOpt(op, plan.rob[op]).toFixed(2)}</button></td>
-      <td class="num ayuda">${o.energia_base.toFixed(0)}</td><td class="num ayuda">${(o.energia_base*C.factor(plan.rob[op], 1)).toFixed(0)}</td>
+      <td class="num ayuda">${(o.energia_base*C.factor(plan.rob[op], 1)).toFixed(0)}</td>
       <td class="num"><b>${(o.energia_base*C.factor(plan.rob[op], plan.s[op])).toFixed(0)}</b></td>`;
     tb.appendChild(tr); });
   tb.querySelectorAll("button[data-u]").forEach(b => b.onclick = () => mover(+b.dataset.u, -1));
