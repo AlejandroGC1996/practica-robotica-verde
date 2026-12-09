@@ -162,7 +162,7 @@ window.CELDA = (() => {
   <div class="card full">
     <h1>Caso 6 · Programar la celda</h1>
     <p style="margin:0">Diez operaciones, tres robots (cada uno con <b>su diseño</b>, como en los casos anteriores) y dos zonas en las que solo cabe una operación a la vez.
-      Tienes que acabar todo <b>antes de 28 minutos</b> gastando lo menos posible. Para cada operación decides el <b>orden</b>, el <b>robot</b> y el <b>escalado temporal</b> (×1 = duración nominal; menos de 1, más rápido; más de 1, más lento).</p>
+      Hay que acabar todo <b>antes de 28 minutos</b> gastando lo menos posible. Para cada operación se decide el <b>orden</b>, el <b>robot</b> y el <b>escalado temporal</b> (×1 = duración nominal; menos de 1, más rápido; más de 1, más lento).</p>
   </div>
 
   <div class="card">
@@ -175,39 +175,39 @@ window.CELDA = (() => {
       <div class="kpi"><small>Operaciones por robot</small><b id="k_rob" style="font-size:16px">–</b></div>
       <div class="kpi"><small>Mejor que el azar</small><b id="k_pct">–</b><span class="ayuda">de 2000 planes aleatorios</span></div>
     </div>
-    <div class="fila"><button class="prim" id="b_pin">Guardar mi plan</button><button class="copiar" id="b_copiar">Copiar para mis notas</button></div>
+    <div class="fila"><button class="prim" id="b_pin">Guardar plan</button><button class="copiar" id="b_copiar">Copiar</button></div>
   </div>
 
   <div class="card">
-    <h2>Tu plan</h2>
+    <h2>Plan</h2>
     <div class="fila" style="margin-bottom:8px">
       <button id="p_base" title="Las operaciones en orden, cada una en su primer robot y a ×1">Plan inicial</button><button id="p_azar">Aleatorio</button>
       <button id="p_mejor_robot" title="A cada operación, el robot que menos gasta con el escalado que tiene puesto">Robot más eficiente</button>
       <button id="p_ritmo" title="Cada operación al escalado que menos gasta con su robot, sin mirar el plazo">Ritmo óptimo</button>
       <button id="p_plazo" title="Escalado en bloque: multiplica todos los escalados por el mismo factor para acabar justo en el plazo">Ajustar al plazo</button>
     </div>
-    <div class="tabla-plan"><table><thead><tr><th>Orden</th><th>Op.</th><th>Zona</th><th title="★ y botón: el robot que menos gasta con ese escalado. En verde si ya lo tienes">Robot · óptimo</th><th>Escalado temporal</th><th></th><th title="Escalado que menos gasta con ese robot. En verde si ya lo tienes">Óptimo</th>
+    <div class="tabla-plan"><table><thead><tr><th>Orden</th><th>Op.</th><th>Zona</th><th title="★ y botón: el robot que menos gasta con ese escalado. En verde si ya está puesto">Robot · óptimo</th><th>Escalado temporal</th><th></th><th title="Escalado que menos gasta con ese robot. En verde si ya está puesto">Óptimo</th>
       <th class="num" title="Energía de la operación con el robot estándar (R0) a ×1: lo que pesa de por sí">Base</th><th class="num" title="Con el robot elegido, a ×1">Robot ×1</th><th class="num" title="Con el robot y el escalado elegidos">Actual</th></tr></thead><tbody id="plan"></tbody></table></div>
-    <div class="ayuda" style="margin-top:6px">En verde, lo que ya está en su óptimo; pulsa un botón gris para ponerlo. Energías en Wh: base (robot estándar a ×1), tu robot a ×1 y la actual.</div>
+    <div class="ayuda" style="margin-top:6px">En verde, lo que ya está en su óptimo; un botón gris lo pone. Energías en Wh: base (robot estándar a ×1), el robot elegido a ×1 y la actual.</div>
     <h2 style="margin-top:12px">Peso de cada operación en la energía total</h2><canvas id="tarta"></canvas>
     <div class="leyenda"><span>Color: robot que la hace</span><span><span class="chip" style="background:#3f9a5b"></span>R0</span><span><span class="chip" style="background:#8a63b8"></span>R1</span><span><span class="chip" style="background:#d49a1c"></span>R2</span></div>
   </div>
 
-  <div class="card"><h2>Tu plan frente a 2000 planes aleatorios</h2><canvas id="nube"></canvas>
-    <div class="leyenda"><span><span class="chip" style="background:#9aa3b2"></span>no cumplen el plazo</span><span><span class="chip" style="background:#3b6fb6"></span>cumplen</span><span><span class="chip" style="background:#d64545"></span>tu plan</span><span>★ guardados</span><span id="ley_pareto" style="display:none"><span class="chip" style="background:#2e9e4f"></span>frente de Pareto</span></div>
+  <div class="card"><h2>El plan frente a 2000 planes aleatorios</h2><canvas id="nube"></canvas>
+    <div class="leyenda"><span><span class="chip" style="background:#9aa3b2"></span>no cumplen el plazo</span><span><span class="chip" style="background:#3b6fb6"></span>cumplen</span><span><span class="chip" style="background:#d64545"></span>plan actual</span><span>★ guardados</span><span id="ley_pareto" style="display:none"><span class="chip" style="background:#2e9e4f"></span>frente de Pareto</span></div>
     <div class="fila" style="margin-top:6px"><button id="b_pareto" title="Planes aleatorios que ningún otro mejora a la vez en tiempo y en energía (sin mirar el plazo)">Resaltar el frente de Pareto</button></div></div>
   <div class="card"><h2>Lo que cuesta cada robot según el escalado temporal</h2><canvas id="curvas"></canvas>
     <div class="leyenda" id="ley_curvas"></div></div>
   <div class="card full"><h2>Planes guardados</h2>
     <div class="tabla-plan"><table><thead><tr><th>Plan</th><th class="num">Energía</th><th class="num">Termina en</th><th>Plazo</th>
       <th title="Orden en que se lanzan las operaciones">Secuencia</th><th title="Robot de cada operación, de la 1 a la 10">Robots (op. 1→10)</th><th title="Escalado temporal de cada operación, de la 1 a la 10">Escalados (op. 1→10)</th><th></th></tr></thead>
-      <tbody id="tabla_guardados"><tr><td colspan="8" class="ayuda">Todavía no has guardado ningún plan. Pulsa «Guardar mi plan».</td></tr></tbody></table></div>
+      <tbody id="tabla_guardados"><tr><td colspan="8" class="ayuda">Todavía no hay planes guardados («Guardar plan»).</td></tr></tbody></table></div>
     <div class="ayuda" style="margin-top:6px">«Cargar» vuelve a poner ese plan para seguir modificándolo. En la nube, cada plan guardado es una ★ con su número.</div>
     <div class="fila" style="margin-top:10px"><b style="font-size:13px">Pegar un plan</b>
       <input type="text" id="pegar" style="flex:1;min-width:260px;padding:5px 8px;border:1px solid var(--line);border-radius:6px;font:12px ui-monospace,Consolas,monospace"
         placeholder="secuencia: 1 2 3 … | robots: R0 R2 … | escalados: 1.50 2.10 …">
       <button id="b_pegar">Cargar plan pegado</button></div>
-    <div class="ayuda" id="m_pegar" style="margin-top:4px">Pega la línea que copia el botón «Copiar» de la tabla de mejores planes del caso 7 (o escribe los tres vectores separados por «|»).</div></div>
+    <div class="ayuda" id="m_pegar" style="margin-top:4px">Admite la línea que copia el botón «Copiar» de la tabla de mejores planes del caso 7, o los tres vectores separados por «|».</div></div>
 </div>
 
 <script>
@@ -230,10 +230,10 @@ function tabla() {
       <td><b>${op}</b>${o.precedentes.length ? ` <span class="ayuda">(tras ${o.precedentes.join(",")})</span>` : ""}</td>
       <td><span class="zona" style="background:${ZCOL[o.zona]}">${ZNOM[o.zona]}</span></td>
       <td style="white-space:nowrap"><select data-r="${op}" class="${plan.rob[op] === rOpt(op) ? "opt" : ""}">${o.robots.slice().sort().map(r => `<option value="${r}" ${plan.rob[op] === r ? "selected" : ""}>R${r}${r === rOpt(op) ? " ★" : ""}</option>`).join("")}</select>
-        <button class="mini ${plan.rob[op] === rOpt(op) ? "opt" : ""}" data-ro="${op}" title="Robot que menos gasta con este escalado; púlsalo para ponerlo">R${rOpt(op)}</button></td>
+        <button class="mini ${plan.rob[op] === rOpt(op) ? "opt" : ""}" data-ro="${op}" title="Robot que menos gasta con este escalado; el botón lo pone">R${rOpt(op)}</button></td>
       <td><input type="range" data-s="${op}" min="${o.s_min}" max="${o.s_max}" step="0.01" value="${plan.s[op]}"></td>
       <td style="width:42px;text-align:right">×${plan.s[op].toFixed(2)}</td>
-      <td><button class="mini ${Math.abs(plan.s[op] - sOpt(op, plan.rob[op])) < 0.005 ? "opt" : ""}" data-o="${op}" title="Escalado que menos gasta con este robot; púlsalo para ponerlo">×${sOpt(op, plan.rob[op]).toFixed(2)}</button></td>
+      <td><button class="mini ${Math.abs(plan.s[op] - sOpt(op, plan.rob[op])) < 0.005 ? "opt" : ""}" data-o="${op}" title="Escalado que menos gasta con este robot; el botón lo pone">×${sOpt(op, plan.rob[op]).toFixed(2)}</button></td>
       <td class="num ayuda">${o.energia_base.toFixed(0)}</td><td class="num ayuda">${(o.energia_base*C.factor(plan.rob[op], 1)).toFixed(0)}</td>
       <td class="num"><b>${(o.energia_base*C.factor(plan.rob[op], plan.s[op])).toFixed(0)}</b></td>`;
     tb.appendChild(tr); });
@@ -256,7 +256,7 @@ function recalcular(reTabla = true) {
   res = C.simular(plan);
   if (reTabla) tabla();
   $("k_e").textContent = res.energia.toFixed(0) + " Wh";
-  $("d_e").textContent = guardados.length ? `${(100*(res.energia/guardados[0].energia - 1)).toFixed(0)} % vs. tu plan 1` : "";
+  $("d_e").textContent = guardados.length ? `${(100*(res.energia/guardados[0].energia - 1)).toFixed(0)} % vs. plan 1` : "";
   $("k_mk").textContent = res.makespan.toFixed(1) + " min"; $("k_mk").className = res.cumple ? "ok" : "mal";
   $("k_dl").textContent = res.cumple ? `✔ cumple el plazo (28 min)` : `✘ se pasa ${res.retraso.toFixed(1)} min`;
   $("k_rob").textContent = [0,1,2].map(r => `R${r}: ${res.detalle.filter(f => f.robot === r).length}`).join("  ");
@@ -346,7 +346,7 @@ function dibujarCurvas() {
   C.CURVAS.forEach((cv, r) => { c.strokeStyle = RCOL[r]; c.lineWidth = 2.5; c.beginPath(); C.SG.forEach((s, i) => i ? c.lineTo(X(s), Y(cv[i])) : c.moveTo(X(s), Y(cv[i]))); c.stroke(); });
   c.restore();
   for (const f of res.detalle) { c.fillStyle = RCOL[f.robot]; c.beginPath(); c.arc(X(f.s), Y(C.factor(f.robot, f.s)), 4, 0, 7); c.fill(); }
-  $("ley_curvas").innerHTML = C.ROBOTS.map((r, i) => `<span title="${r.desc}"><span class="chip" style="background:${RCOL[i]}"></span>${r.nombre}</span>`).join("") + "<span>· puntos: tus operaciones</span>";
+  $("ley_curvas").innerHTML = C.ROBOTS.map((r, i) => `<span title="${r.desc}"><span class="chip" style="background:${RCOL[i]}"></span>${r.nombre}</span>`).join("") + "<span>· puntos: operaciones del plan</span>";
 }
 function bucle(now) { tAnim = ((now - t0)/1000 % (DUR_ANIM + 2)) / DUR_ANIM * Math.max(res.makespan, C.DEADLINE)*1.02;
   tAnim = Math.min(tAnim, Math.max(res.makespan, C.DEADLINE)*1.02); dibujarVista(); dibujarGantt(); requestAnimationFrame(bucle); }
@@ -402,7 +402,7 @@ function leerPlan(txt) {
   return {plan:plan2, avisos}; }
 $("b_pegar").onclick = () => { try { const {plan:p2, avisos} = leerPlan($("pegar").value); plan = p2; recalcular();
     $("m_pegar").innerHTML = `<span class="ok">Plan cargado: ${res.energia.toFixed(0)} Wh, ${res.makespan.toFixed(1)} min, ${res.cumple ? "cumple el plazo" : "se pasa del plazo"}.</span>` +
-      (avisos.length ? " Escalados fuera de rango ajustados: " + avisos.join("; ") + "." : "") + " Pulsa «Guardar mi plan» para añadirlo a la tabla."; }
+      (avisos.length ? " Escalados fuera de rango ajustados: " + avisos.join("; ") + "." : "") + " «Guardar plan» lo añade a la tabla."; }
   catch (err) { $("m_pegar").innerHTML = `<span class="mal">${typeof err === "string" ? err : "No se ha podido leer el plan."}</span>`; } };
 $("pegar").addEventListener("keydown", e => { if (e.key === "Enter") $("b_pegar").click(); });
 $("b_pin").onclick = () => { guardados.push({energia:res.energia, makespan:res.makespan, cumple:res.cumple, sec:[...res.secReal], rob:{...plan.rob}, s:{...plan.s}});
@@ -435,7 +435,7 @@ recalcular(); requestAnimationFrame(bucle);
 #cajaCopia div{background:#fff;border-radius:8px;padding:14px;width:min(640px,92vw);font:14px system-ui,sans-serif}
 #cajaCopia textarea{width:100%;height:220px;font:12px monospace;margin:8px 0}
 </style>
-<div id="cajaCopia"><div>No se ha podido copiar automáticamente. Selecciona el texto (Ctrl+A) y cópialo (Ctrl+C):
+<div id="cajaCopia"><div>No se ha podido copiar automáticamente. Seleccionar el texto (Ctrl+A) y copiarlo (Ctrl+C):
 <textarea readonly></textarea><button onclick="document.getElementById('cajaCopia').style.display='none'">Cerrar</button></div></div>
 <script>
 // Copiar resultados: texto plano en Markdown (celdas del cuaderno) y HTML (Word, Google Docs)
@@ -466,7 +466,7 @@ window.mdAHtml = function (md) {
 };
 window.copiarTexto = function (texto, boton) {
   const html = window.mdAHtml(texto);
-  const ok = () => { if (!boton) return; const t = boton.textContent; boton.textContent = "Copiado: pégalo en tu documento"; setTimeout(() => boton.textContent = t, 2500); };
+  const ok = () => {};   // el botón no cambia de texto
   const aMano = () => { const c = document.getElementById("cajaCopia"); c.querySelector("textarea").value = texto; c.style.display = "flex"; c.querySelector("textarea").select(); };
   const soloTexto = () => { const ta = document.createElement("textarea"); ta.value = texto; ta.style.position = "fixed"; ta.style.opacity = "0";
     document.body.appendChild(ta); ta.select(); let r = false; try { r = document.execCommand("copy"); } catch (e) {} ta.remove(); r ? ok() : aMano(); };

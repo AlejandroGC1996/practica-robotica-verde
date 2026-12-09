@@ -16,7 +16,7 @@ WEB = os.path.join(os.path.dirname(__file__), "web")
 ESCENARIOS = {
     "lab1": dict(
         titulo="Caso 1 · Aligerar el brazo y elegir la reductora",
-        intro="Misma tarea y mismo ritmo. Solo cambias <b>de qué está hecho el brazo</b> y <b>la reductora</b> "
+        intro="Misma tarea y mismo ritmo. Solo cambian <b>el material del brazo</b> y <b>la reductora</b> "
               "entre el motor y el brazo.",
         pregunta="Un brazo más ligero gasta menos… ¿siempre lo mismo? ¿Hay una reductora mejor que las demás?",
         tipo="pick_place", inicial=dict(tmov=0.8, tesp=0.4, material="aluminio", N=100),
@@ -30,7 +30,7 @@ ESCENARIOS = {
     "lab2": dict(
         titulo="Caso 2 · ¿Añadir peso para gastar menos?",
         intro="Un <b>contrapeso</b> al otro lado del eje compensa el peso del brazo, pero también hay que acelerarlo. "
-              "Lo probamos en dos líneas: una <b>lenta</b>, con esperas largas sujetando la pieza, y una <b>rápida</b>.",
+              "Se prueba en dos líneas: una <b>lenta</b>, con esperas largas sujetando la pieza, y una <b>rápida</b>.",
         pregunta="¿En qué línea compensa el contrapeso? ¿Y en la otra?",
         tipo="pick_place", inicial=dict(cadencia=7, cp=0),
         controles=["cadencia", "cp"], grafica="contrapeso",
@@ -50,9 +50,9 @@ ESCENARIOS = {
                     dict(nombre="Con muelle, planta lenta (1,6 s)", valores=dict(muelle=True, tmov=1.6))]),
     "lab4": dict(
         titulo="Caso 4 · ¿Rápido o despacio?",
-        intro="Un <b>UR5e</b> sube piezas de una cinta a una estantería. La línea entrega <b>una pieza cada 3 segundos</b> (o cada 6, si lo cambias). "
+        intro="Un <b>UR5e</b> sube piezas de una cinta a una estantería. La línea entrega <b>una pieza cada 3 segundos</b> (o cada 6). "
               "El robot puede subirla deprisa y esperar, o moverse despacio y aprovechar toda la ventana. "
-              "También decides qué hace mientras espera.",
+              "También se elige qué hace mientras espera.",
         pregunta="¿Moverse lo más despacio posible es siempre lo que menos gasta? ¿Depende del controlador?",
         tipo="pick_place", robot="ur5e", amplitud=60, ventana=3.0, tmovMin=0.2,
         inicial=dict(tmov=1.0, modo="motor", preposo=5, pieza=2.0, ventana=3),
@@ -74,9 +74,9 @@ ESCENARIOS = {
                     dict(nombre="Bus común, desfase 50 %", valores=dict(reg=0, bus=True, desfase=0.5))]),
     "libre": dict(
         titulo="Simulador libre",
-        intro="Todos los controles a la vez. Útil para explorar, pero ojo: si cambias la tarea o el ritmo, "
+        intro="Todos los controles a la vez. Útil para explorar, pero ojo: si cambian la tarea o el ritmo, "
               "los resultados ya no son comparables entre sí.",
-        pregunta="¿Qué combinación de diseño y forma de moverse gasta menos para tu tarea?",
+        pregunta="¿Qué combinación de diseño y forma de moverse gasta menos para cada tarea?",
         tipo="pick_place", controles=["tarea", "tmov", "tesp", "modo", "material", "N", "cp", "k", "reg"],
         decisiones=[], grafica="ritmo_libre"),
 }
@@ -113,7 +113,7 @@ AYUDA_COPIAR = r"""
 #cajaCopia div{background:#fff;border-radius:8px;padding:14px;width:min(640px,92vw);font:14px system-ui,sans-serif}
 #cajaCopia textarea{width:100%;height:220px;font:12px monospace;margin:8px 0}
 </style>
-<div id="cajaCopia"><div>No se ha podido copiar automáticamente. Selecciona el texto (Ctrl+A) y cópialo (Ctrl+C):
+<div id="cajaCopia"><div>No se ha podido copiar automáticamente. Seleccionar el texto (Ctrl+A) y copiarlo (Ctrl+C):
 <textarea readonly></textarea><button onclick="document.getElementById('cajaCopia').style.display='none'">Cerrar</button></div></div>
 <script>
 // Copiar resultados: texto plano en Markdown (celdas del cuaderno) y HTML (Word, Google Docs)
@@ -144,7 +144,7 @@ window.mdAHtml = function (md) {
 };
 window.copiarTexto = function (texto, boton) {
   const html = window.mdAHtml(texto);
-  const ok = () => { if (!boton) return; const t = boton.textContent; boton.textContent = "Copiado: pégalo en tu documento"; setTimeout(() => boton.textContent = t, 2500); };
+  const ok = () => {};   // el botón no cambia de texto
   const aMano = () => { const c = document.getElementById("cajaCopia"); c.querySelector("textarea").value = texto; c.style.display = "flex"; c.querySelector("textarea").select(); };
   const soloTexto = () => { const ta = document.createElement("textarea"); ta.value = texto; ta.style.position = "fixed"; ta.style.opacity = "0";
     document.body.appendChild(ta); ta.select(); let r = false; try { r = document.execCommand("copy"); } catch (e) {} ta.remove(); r ? ok() : aMano(); };

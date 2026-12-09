@@ -37,7 +37,7 @@
 <div class="app">
   <div class="card full">
     <h1>Caso 7 · Optimizar… y lo que cuesta optimizar</h1>
-    <p style="margin:0">Un algoritmo busca por ti el mejor plan de la celda del caso 6. Pero cada plan que prueba hay que <b>simularlo</b>, y suponemos que el simulador
+    <p style="margin:0">Un algoritmo busca el mejor plan de la celda del caso 6. Pero cada plan que prueba hay que <b>simularlo</b>, y se supone que el simulador
       (un gemelo digital detallado) tarda <b>varios segundos</b> en un ordenador de <b>100 W</b>. Buscar mejor también gasta energía.</p>
   </div>
   <div class="card">
@@ -53,7 +53,7 @@
     <div class="ctl"><label>Cada simulación tarda <span id="v_seg"></span></label><select id="seg"><option value="1">1 s (simulador sencillo)</option><option value="5" selected>5 s</option><option value="20">20 s (gemelo digital muy detallado)</option></select></div>
     <div class="ctl" id="c_part"><label>Subrogado: fracción que se simula <span id="v_part"></span></label><input type="range" id="part" min="0.1" max="1" step="0.1" value="0.3"></div>
     <div class="ctl"><label>Semilla <span id="v_sem"></span></label><div style="display:flex;gap:6px"><button id="b_sem">Otra semilla</button></div>
-      <div class="ayuda">Los algoritmos tienen azar: repite con otra semilla para ver si la conclusión se mantiene.</div></div>
+      <div class="ayuda">Los algoritmos tienen azar: otra semilla permite ver si la conclusión se mantiene.</div></div>
     <button class="prim" id="b_run" style="width:100%">Optimizar</button>
     <div class="ayuda" id="estado" style="margin-top:6px"></div>
   </div>
@@ -72,12 +72,12 @@
         <label>X de <input type="number" id="bal_x0"> a <input type="number" id="bal_x1"></label>
         <button id="bal_auto" title="Vacía los límites: vuelven a calcularse solos">Automático</button></div></div>
   </div>
-  <div class="card full"><h2>Resumen <button class="copiar" id="b_copiar">Copiar para mis notas</button></h2><table id="t_resumen"><thead><tr><th>Método</th><th>Simulaciones</th><th>Energía del mejor plan</th><th>Energía de cálculo</th><th>Parar en</th><th>Total en ese punto</th></tr></thead><tbody id="resumen"></tbody></table></div>
+  <div class="card full"><h2>Resumen <button class="copiar" id="b_copiar">Copiar</button></h2><table id="t_resumen"><thead><tr><th>Método</th><th>Simulaciones</th><th>Energía del mejor plan</th><th>Energía de cálculo</th><th>Parar en</th><th>Total en ese punto</th></tr></thead><tbody id="resumen"></tbody></table></div>
   <div class="card full"><h2>Mejor plan de cada método</h2>
     <div class="tabla-plan"><table id="t_planes"><thead><tr><th>Método</th><th>Energía</th><th>Termina en</th><th>Plazo</th>
       <th class="vec" title="Orden en que se lanzan las operaciones">Secuencia</th><th class="vec" title="Robot de cada operación, de la 1 a la 10">Robots (op. 1→10)</th>
       <th class="vec" title="Escalado temporal de cada operación, de la 1 a la 10">Escalados (op. 1→10)</th><th></th></tr></thead><tbody id="planes"></tbody></table></div>
-    <div class="ayuda" style="margin-top:6px">Mismo formato que la tabla de planes guardados del caso 6: puedes poner el plan a mano allí y comprobarlo en el Gantt. Al redondear los escalados a dos decimales, el tiempo puede cambiar unas centésimas de minuto.</div></div>
+    <div class="ayuda" style="margin-top:6px">Mismo formato que la tabla de planes guardados del caso 6: el plan se puede pegar allí («Pegar un plan») y comprobar en el Gantt. Al redondear los escalados a dos decimales, el tiempo puede cambiar unas centésimas de minuto.</div></div>
 </div>
 <script>
 const C = window.CELDA, $ = id => document.getElementById(id);
@@ -98,7 +98,7 @@ function optimizar() {
     if ($("m_al").checked) resultados.push(C.aleatoria(pres, semilla, coste));
     if ($("m_de").checked) resultados.push(C.de(pres, semilla, coste));
     if ($("m_sm").checked) resultados.push(C.deSubrogado(pres, semilla, coste, +$("part").value));
-    $("estado").textContent = `Hecho en ${((performance.now() - t)/1000).toFixed(1)} s de tu ordenador (las simulaciones se cuentan como si tardaran ${coste.seg} s cada una).`;
+    $("estado").textContent = `Hecho en ${((performance.now() - t)/1000).toFixed(1)} s en este ordenador (las simulaciones se cuentan como si tardaran ${coste.seg} s cada una).`;
     dibujar();
   }, 30);
 }
@@ -169,7 +169,7 @@ for (const id of ["pres", "part", "seg", "m_al", "m_de", "m_sm"]) $(id).addEvent
 $("rep").addEventListener("input", dibujar);
 for (const g of ["conv", "bal"]) { for (const k of ["logx", "logy", "x0", "x1", "y0", "y1"]) $(g + "_" + k).addEventListener(k.startsWith("log") ? "change" : "input", dibujar);
   $(g + "_auto").onclick = () => { for (const k of ["x0", "x1", "y0", "y1"]) $(g + "_" + k).value = ""; dibujar(); }; }
-$("b_copiar").onclick = e => { if (!$("resumen").children.length) { alert("Pulsa primero Optimizar."); return; }
+$("b_copiar").onclick = e => { if (!$("resumen").children.length) { alert("Primero hay que pulsar Optimizar."); return; }
   copiarTexto("**Caso 7 · Optimizar**\n\n" + $("l_bal").textContent.replace(/.*·\s*el plan/, "El plan") + ".\n\n" + tablaMarkdown($("t_resumen")) + "\n\nMejor plan de cada método:\n\n" +
     resultados.filter(r => r.mejorRes).map(r => `- ${r.metodo} (${r.mejorRes.energia.toFixed(0)} Wh, ${r.mejorRes.makespan.toFixed(1)} min): ${codigoPlan(r.mejorRes)}`).join("\n"), e.currentTarget); };
 $("b_run").onclick = optimizar; $("b_sem").onclick = () => { semilla++; optimizar(); };
