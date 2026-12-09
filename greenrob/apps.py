@@ -30,6 +30,7 @@ ESCENARIOS = {
     "lab2": dict(
         titulo="Caso 2 · ¿Añadir peso para gastar menos?",
         intro="Un <b>contrapeso</b> al otro lado del eje compensa el peso del brazo, pero también hay que acelerarlo. "
+              "El brazo es de <b>aluminio</b> (3 kg) y mide <b>0,5 m</b>; el contrapeso va a <b>0,2 m</b> del eje, al otro lado. "
               "Se prueba en dos líneas: una <b>lenta</b>, con esperas largas sujetando la pieza, y una <b>rápida</b>.",
         pregunta="¿En qué línea compensa el contrapeso? ¿Y en la otra?",
         tipo="pick_place", inicial=dict(cadencia=7, cp=0),

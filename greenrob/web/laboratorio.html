@@ -315,7 +315,8 @@ function textoFijo() {
   else f.push(ESC.controles.includes("pieza") ? "Tarea: subir piezas de la cinta a la estantería" : "Tarea: subir piezas de 2 kg de la cinta a la estantería");
   if (ESC.ventana && !ESC.controles.includes("ventana")) f.push(`Cadencia: <b>1 pieza cada ${ESC.ventana} s</b> (lo marca la línea)`);
   if (ESC.robot === "ur5e") f.push(`Robot <b>UR5e</b> con el brazo extendido: solo se mueve el hombro, ${ESC.amplitud || AMPLITUD}° de recorrido (máx. 180 °/s y 150 N·m)`);
-  else { if (!ESC.controles.includes("material")) f.push(`Brazo de ${MATERIALES[s.material].nombre.toLowerCase()}`);
+  else { if (!ESC.controles.includes("material")) f.push(`Brazo de ${MATERIALES[s.material].nombre.toLowerCase()} (${String(MATERIALES[s.material].masa).replace(".", ",")} kg, ${String(L).replace(".", ",")} m)`);
+    if (ESC.controles.includes("cp")) f.push(`contrapeso a ${String(LC).replace(".", ",")} m del eje, al otro lado`);
     if (!ESC.controles.includes("N")) f.push(`reductora N = ${s.N}`); }
   if (!ESC.controles.includes("tmov") && !ESC.controles.includes("cadencia") && !ESC.ventana && s.tipo !== "vaiven") f.push(`movimientos de ${s.tmov} s y esperas de ${s.tesp} s`);
   if (!ESC.controles.includes("preposo")) f.push(`controlador de ${s.preposo} W`);

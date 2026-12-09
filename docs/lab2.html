@@ -82,7 +82,7 @@
     <div class="ayuda" id="tabla_vacia">Aquí aparece cada configuración guardada con «Guardar para comparar». Cualquier fila puede ser la referencia: se pone la primera y las demás se comparan con ella.</div></div>
 </div>
 
-<script>window.ESCENARIO = {"titulo": "Caso 2 · ¿Añadir peso para gastar menos?", "intro": "Un <b>contrapeso</b> al otro lado del eje compensa el peso del brazo, pero también hay que acelerarlo. Se prueba en dos líneas: una <b>lenta</b>, con esperas largas sujetando la pieza, y una <b>rápida</b>.", "pregunta": "¿En qué línea compensa el contrapeso? ¿Y en la otra?", "tipo": "pick_place", "inicial": {"cadencia": 7, "cp": 0}, "controles": ["cadencia", "cp"], "grafica": "contrapeso", "decisiones": [{"nombre": "Sin contrapeso", "valores": {"cp": 0}}, {"nombre": "Contrapeso que equilibra el brazo (3,75 kg)", "valores": {"cp": 3.75}}], "id": "lab2"};</script>
+<script>window.ESCENARIO = {"titulo": "Caso 2 · ¿Añadir peso para gastar menos?", "intro": "Un <b>contrapeso</b> al otro lado del eje compensa el peso del brazo, pero también hay que acelerarlo. El brazo es de <b>aluminio</b> (3 kg) y mide <b>0,5 m</b>; el contrapeso va a <b>0,2 m</b> del eje, al otro lado. Se prueba en dos líneas: una <b>lenta</b>, con esperas largas sujetando la pieza, y una <b>rápida</b>.", "pregunta": "¿En qué línea compensa el contrapeso? ¿Y en la otra?", "tipo": "pick_place", "inicial": {"cadencia": 7, "cp": 0}, "controles": ["cadencia", "cp"], "grafica": "contrapeso", "decisiones": [{"nombre": "Sin contrapeso", "valores": {"cp": 0}}, {"nombre": "Contrapeso que equilibra el brazo (3,75 kg)", "valores": {"cp": 3.75}}], "id": "lab2"};</script>
 <script>
 /* Escenario por defecto (laboratorio libre). El notebook inyecta window.ESCENARIO antes de este script. */
 window.ESCENARIO = window.ESCENARIO || {
@@ -316,7 +316,8 @@ function textoFijo() {
   else f.push(ESC.controles.includes("pieza") ? "Tarea: subir piezas de la cinta a la estantería" : "Tarea: subir piezas de 2 kg de la cinta a la estantería");
   if (ESC.ventana && !ESC.controles.includes("ventana")) f.push(`Cadencia: <b>1 pieza cada ${ESC.ventana} s</b> (lo marca la línea)`);
   if (ESC.robot === "ur5e") f.push(`Robot <b>UR5e</b> con el brazo extendido: solo se mueve el hombro, ${ESC.amplitud || AMPLITUD}° de recorrido (máx. 180 °/s y 150 N·m)`);
-  else { if (!ESC.controles.includes("material")) f.push(`Brazo de ${MATERIALES[s.material].nombre.toLowerCase()}`);
+  else { if (!ESC.controles.includes("material")) f.push(`Brazo de ${MATERIALES[s.material].nombre.toLowerCase()} (${String(MATERIALES[s.material].masa).replace(".", ",")} kg, ${String(L).replace(".", ",")} m)`);
+    if (ESC.controles.includes("cp")) f.push(`contrapeso a ${String(LC).replace(".", ",")} m del eje, al otro lado`);
     if (!ESC.controles.includes("N")) f.push(`reductora N = ${s.N}`); }
   if (!ESC.controles.includes("tmov") && !ESC.controles.includes("cadencia") && !ESC.ventana && s.tipo !== "vaiven") f.push(`movimientos de ${s.tmov} s y esperas de ${s.tesp} s`);
   if (!ESC.controles.includes("preposo")) f.push(`controlador de ${s.preposo} W`);
