@@ -116,7 +116,7 @@ AYUDA_COPIAR = r"""
 <div id="cajaCopia"><div>No se ha podido copiar automáticamente. Selecciona el texto (Ctrl+A) y cópialo (Ctrl+C):
 <textarea readonly></textarea><button onclick="document.getElementById('cajaCopia').style.display='none'">Cerrar</button></div></div>
 <script>
-// Copiar resultados para pegarlos en una celda de texto del cuaderno (tabla en formato Markdown)
+// Copiar resultados: texto plano en Markdown (celdas del cuaderno) y HTML (Word, Google Docs)
 window.tablaMarkdown = function (tabla) {
   const visible = el => el && getComputedStyle(el).display !== "none";
   const ths = [...tabla.querySelectorAll("thead th")];
@@ -126,12 +126,36 @@ window.tablaMarkdown = function (tabla) {
     return "| " + cols.map(i => limpia(tds[i] ? tds[i].textContent : "")).join(" | ") + " |"; });
   return ["| " + cols.map(i => limpia(ths[i].textContent)).join(" | ") + " |", "|" + cols.map(() => "---").join("|") + "|", ...filas].join("\n");
 };
+// El mismo texto en HTML (negritas, párrafos, listas y tablas con bordes): así Word o Google Docs lo pegan como tabla
+window.mdAHtml = function (md) {
+  const esc = t => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const inl = t => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+  const celdas = l => l.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map(c => c.trim());
+  const B = "border:1px solid #9aa3b2;padding:2px 6px;", out = [], ls = md.split("\n"); let i = 0;
+  while (i < ls.length) { const l = ls[i];
+    if (/^\s*\|/.test(l)) { const fs = []; while (i < ls.length && /^\s*\|/.test(ls[i])) fs.push(ls[i++]);
+      const cab = celdas(fs[0]), cuerpo = fs.slice(1).filter(f => !/^\s*\|[\s\-:|]+\|\s*$/.test(f)).map(celdas);
+      out.push(`<table style="border-collapse:collapse;font-family:Calibri,Arial,sans-serif;font-size:10pt"><tr>${cab.map(c => `<th style="${B}background:#e8edf3;text-align:left"><p style="margin:0">${inl(c)}</p></th>`).join("")}</tr>` +
+        cuerpo.map(r => `<tr>${r.map(c => `<td style="${B}"><p style="margin:0">${inl(c)}</p></td>`).join("")}</tr>`).join("") + "</table><p style=\"margin:0\">&nbsp;</p>"); continue; }
+    if (/^\s*- /.test(l)) { const it = []; while (i < ls.length && /^\s*- /.test(ls[i])) it.push(ls[i++].replace(/^\s*- /, ""));
+      out.push(`<ul>${it.map(x => `<li>${inl(x)}</li>`).join("")}</ul>`); continue; }
+    if (l.trim()) out.push(`<p style="margin:0 0 6pt">${inl(l)}</p>`); i++; }
+  return `<div style="font-family:Calibri,Arial,sans-serif;font-size:11pt">${out.join("\n")}</div>`;
+};
 window.copiarTexto = function (texto, boton) {
-  const ok = () => { if (!boton) return; const t = boton.textContent; boton.textContent = "Copiado: pégalo en tus notas"; setTimeout(() => boton.textContent = t, 2500); };
+  const html = window.mdAHtml(texto);
+  const ok = () => { if (!boton) return; const t = boton.textContent; boton.textContent = "Copiado: pégalo en tu documento"; setTimeout(() => boton.textContent = t, 2500); };
   const aMano = () => { const c = document.getElementById("cajaCopia"); c.querySelector("textarea").value = texto; c.style.display = "flex"; c.querySelector("textarea").select(); };
-  const viejo = () => { const ta = document.createElement("textarea"); ta.value = texto; ta.style.position = "fixed"; ta.style.opacity = "0";
+  const soloTexto = () => { const ta = document.createElement("textarea"); ta.value = texto; ta.style.position = "fixed"; ta.style.opacity = "0";
     document.body.appendChild(ta); ta.select(); let r = false; try { r = document.execCommand("copy"); } catch (e) {} ta.remove(); r ? ok() : aMano(); };
-  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(texto).then(ok, viejo); else viejo();
+  const viejo = () => { // copia lo seleccionado con formato y, a la vez, el texto plano
+    const d = document.createElement("div"); d.innerHTML = html; d.style.position = "fixed"; d.style.left = "-9999px"; document.body.appendChild(d);
+    const al = ev => { ev.clipboardData.setData("text/html", html); ev.clipboardData.setData("text/plain", texto); ev.preventDefault(); };
+    document.addEventListener("copy", al); const sel = getSelection(), rg = document.createRange(); rg.selectNodeContents(d); sel.removeAllRanges(); sel.addRange(rg);
+    let r = false; try { r = document.execCommand("copy"); } catch (e) {} document.removeEventListener("copy", al); sel.removeAllRanges(); d.remove(); r ? ok() : soloTexto(); };
+  if (navigator.clipboard && window.isSecureContext && window.ClipboardItem)
+    navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([html], {type:"text/html"}), "text/plain":new Blob([texto], {type:"text/plain"})})]).then(ok, viejo);
+  else viejo();
 };
 </script>
 """
